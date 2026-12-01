@@ -1,35 +1,43 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Desktop (JVM).
+# LaporKampus
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+Proyek Kotlin Multiplatform (KMP) untuk target Android, iOS, dan Desktop (JVM).
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+## Konsep Kotlin Multiplatform (Pertemuan 1 - Bagian 2)
 
-### Running the apps
+Logika bersama ditulis sekali di `commonMain`, sedangkan kode yang bergantung pada API sistem operasi dipisah ke source set platform masing-masing. Pasangan `expect` dan `actual` menghubungkan kontrak di `commonMain` dengan implementasi tiap platform.
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+### Pembagian Source Set
+* `shared/src/commonMain/kotlin`: kode bersama untuk semua target (`Platform.kt`, `Perangkat.kt`, `Greeting.kt`, `App.kt`).
+* `shared/src/androidMain/kotlin`: implementasi khusus Android memakai Android SDK (`Platform.android.kt`, `Perangkat.android.kt`).
+* `shared/src/iosMain/kotlin`: implementasi khusus iOS memakai UIKit (`Platform.ios.kt`, `Perangkat.ios.kt`).
+* `shared/src/jvmMain/kotlin`: implementasi khusus Desktop JVM (`Platform.jvm.kt`, `Perangkat.jvm.kt`).
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- Desktop app:
-  - Hot reload: `./gradlew :desktopApp:hotRun --auto`
-  - Standard run: `./gradlew :desktopApp:run`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+### Jawaban Tugas Bagian 2
 
-### Running tests
+1. **Dua kode yang masuk `commonMain` dan dua yang masuk folder platform**
+   * `commonMain`: aturan status laporan (`Baru -> Diproses -> Selesai`) dan fungsi bersama `sapaan()` (`Platform.kt`) serta deklarasi `expect` (`Platform.kt`, `Perangkat.kt`), ditambah UI bersama (`App.kt`).
+   * Folder platform (`androidMain`, `iosMain`, `jvmMain`): `actual fun namaPlatform()` (`Platform.*.kt`) dan `actual fun namaPerangkat()` (`Perangkat.*.kt`), serta fitur khusus OS seperti akses kamera atau sensor.
 
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
+2. **Implementasi `expect` dan `actual` untuk `namaPerangkat()`**
+   * `commonMain` (`Perangkat.kt`): `expect fun namaPerangkat(): String`
+   * `jvmMain` (`Perangkat.jvm.kt`): `actual fun namaPerangkat(): String = System.getProperty("os.name") ?: "Desktop JVM"`
+   * `androidMain` (`Perangkat.android.kt`) dan `iosMain` (`Perangkat.ios.kt`): implementasi `actual` masing-masing target agar seluruh target proyek tetap bisa di-build.
 
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :shared:jvmTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+3. **Kenapa compiler menolak build kalau `actual` hilang?**
+   `expect` di `commonMain` merupakan kontrak bahwa fungsi tersebut tersedia di semua target. Saat kompilasi, compiler memeriksa setiap target secara terpisah; jika ada target yang belum memiliki `actual`, kontraknya belum terpenuhi sehingga build untuk target tersebut ditolak.
 
----
+## Menjalankan Aplikasi dan Test
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+* Android: `./gradlew :androidApp:assembleDebug`
+* Desktop (JVM): `./gradlew :desktopApp:run`
+* iOS: buka folder `iosApp` di Xcode
+* Unit test Desktop: `./gradlew :shared:jvmTest`
+* Unit test Android: `./gradlew :shared:testAndroidHostTest`
+
+## Screenshot
+
+### Desktop (JVM)
+![Desktop JVM](docs/screenshots/desktop-jvm.png)
+
+### Android
+![Android](docs/screenshots/android.png)

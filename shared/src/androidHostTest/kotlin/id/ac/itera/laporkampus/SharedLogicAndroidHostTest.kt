@@ -1,12 +1,14 @@
 package id.ac.itera.laporkampus
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SharedLogicAndroidHostTest {
 
     @Test
-    fun example() {
-        assertEquals(3, 1 + 2)
+    fun androidPlatformDanPerangkatValid() {
+        assertTrue(namaPlatform().startsWith("Android "))
+        assertTrue(sapaan().startsWith("LaporKampus berjalan di Android "))
+        assertTrue(namaPerangkat().isNotBlank())
     }
 }

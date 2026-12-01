@@ -1,12 +1,14 @@
 package id.ac.itera.laporkampus
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class SharedLogicIOSTest {
 
     @Test
-    fun example() {
-        assertEquals(3, 1 + 2)
+    fun iosPlatformDanPerangkatValid() {
+        assertTrue(namaPlatform().isNotBlank())
+        assertTrue(sapaan().startsWith("LaporKampus berjalan di "))
+        assertTrue(namaPerangkat().isNotBlank())
     }
 }
