@@ -14,12 +14,20 @@ Logika bersama ditulis sekali di `commonMain`, sedangkan kode yang memakai API s
 3. **Kenapa compiler menolak build kalau `actual` hilang?**
    `expect` adalah kontrak di `commonMain`. Compiler memeriksa setiap target platform secara terpisah; jika satu target belum memiliki implementasi `actual`, build target tersebut ditolak.
 
-## Pertemuan 1 - Bagian 3: Menjalankan Aplikasi dan Menulis `App.kt`
+## Pertemuan 1 - Bagian 3: Menjalankan Aplikasi dan `App.kt`
 
-* **Implementasi `App.kt`** (`shared/src/commonMain/kotlin/id/ac/itera/laporkampus/App.kt`): menampilkan judul nama (`Nadia Anatashiva`), tombol `Cek platform` dengan state `remember { mutableStateOf(false) }`, dan `AnimatedVisibility` untuk menampilkan `sapaan()`.
+* **Implementasi `App.kt`**: menampilkan judul nama, tombol `Cek platform` dengan state `remember { mutableStateOf(false) }`, dan `AnimatedVisibility` untuk menampilkan `sapaan()`.
 * **Catatan error dan perbaikannya**:
-  * Error: `SDK location not found. Define a valid SDK location with an ANDROID_HOME environment variable or by setting the sdk.dir path in local.properties.` saat menjalankan Gradle pertama kali.
-  * Perbaikan: membuat berkas `local.properties` di root proyek berisi `sdk.dir=/home/ntshva/Android/Sdk` lalu menjalankan ulang Gradle.
+  * Error: `SDK location not found` saat menjalankan Gradle pertama kali.
+  * Perbaikan: membuat berkas `local.properties` di root proyek berisi `sdk.dir=/home/ntshva/Android/Sdk`.
+
+## Pertemuan 1 - Bagian 4: Hands-on 1-3
+
+Seluruh latihan berada di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/latihan/` dan dapat diakses dari menu utama di `App.kt` (`Halo, Nadia Anatashiva!`, `NIM: 123140060`, dan `Platform`).
+
+1. **Hands-on 1 (`Handson1PlatformInfo.kt`)**: melengkapi `getGreetingMessage()` menggunakan `getPlatformName()` untuk menampilkan `"Halo dari <platform>!"`.
+2. **Hands-on 2 (`Handson2Counter.kt`)**: membuat state `count` dengan `remember { mutableStateOf(0) }`, menampilkan `"Nilai: $count"`, serta tombol `+` dan `-`.
+3. **Hands-on 3 (`Handson3ProfileCard.kt`)**: menyusun kartu profil dengan `Card`, `Column`, dan `Row` berisi nama, NIM, serta platform.
 
 ## Menjalankan Aplikasi dan Test
 

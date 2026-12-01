@@ -1,11 +1,18 @@
 package id.ac.itera.laporkampus
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,23 +23,65 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import id.ac.itera.laporkampus.latihan.Handson1Screen
+import id.ac.itera.laporkampus.latihan.Handson2Screen
+import id.ac.itera.laporkampus.latihan.Handson3Screen
+
+private enum class Layar(val label: String) {
+    Menu("Menu"),
+    Latihan1("Hands-on 1: Expect/Actual"),
+    Latihan2("Hands-on 2: Counter"),
+    Latihan3("Hands-on 3: Profile Card"),
+}
 
 @Composable
 @Preview
 fun App() = MaterialTheme {
+    var layar by remember { mutableStateOf(Layar.Menu) }
     var tampil by remember { mutableStateOf(false) }
+
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .safeContentPadding()
-                .fillMaxSize(),
+                .fillMaxSize()
+                .padding(16.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Nadia Anatashiva")
-            Button(onClick = { tampil = !tampil }) {
-                Text("Cek platform")
+            if (layar != Layar.Menu) {
+                Button(onClick = { layar = Layar.Menu }) {
+                    Text("< Kembali ke Menu")
+                }
             }
-            AnimatedVisibility(tampil) { Text(sapaan()) }
+
+            when (layar) {
+                Layar.Menu -> {
+                    Text("Halo, Nadia Anatashiva!", style = MaterialTheme.typography.titleLarge)
+                    Text("NIM: 123140060", style = MaterialTheme.typography.bodyLarge)
+                    Text("Platform: ${namaPlatform()}", style = MaterialTheme.typography.bodyMedium)
+
+                    Button(onClick = { tampil = !tampil }) {
+                        Text("Cek platform")
+                    }
+                    AnimatedVisibility(tampil) { Text(sapaan()) }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Hands-on Pertemuan 1", style = MaterialTheme.typography.titleMedium)
+
+                    Layar.entries.filter { it != Layar.Menu }.forEach { item ->
+                        OutlinedButton(onClick = { layar = item }) {
+                            Text(item.label)
+                        }
+                    }
+                }
+
+                Layar.Latihan1 -> Handson1Screen()
+                Layar.Latihan2 -> Handson2Screen()
+                Layar.Latihan3 -> Handson3Screen()
+            }
         }
     }
 }
