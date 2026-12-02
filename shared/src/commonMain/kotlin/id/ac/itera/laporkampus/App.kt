@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import id.ac.itera.laporkampus.data.PenyimpananLaporan
 import id.ac.itera.laporkampus.latihan.Handson1Screen
 import id.ac.itera.laporkampus.latihan.Handson2Screen
 import id.ac.itera.laporkampus.latihan.Handson3Screen
@@ -35,6 +37,8 @@ import id.ac.itera.laporkampus.ui.Bagian2DemoScreen
 import id.ac.itera.laporkampus.ui.Bagian2StateHoistingScreen
 import id.ac.itera.laporkampus.ui.Bagian3DemoScreen
 import id.ac.itera.laporkampus.ui.ContohKomponen
+import id.ac.itera.laporkampus.ui.FormLaporanScreen
+import id.ac.itera.laporkampus.ui.LayarUtama
 import id.ac.itera.laporkampus.ui.SapaanPelapor
 
 private enum class Layar(val label: String) {
@@ -47,6 +51,7 @@ private enum class Layar(val label: String) {
     P3Bagian3("Pertemuan 3 Bagian 3: Kartu, LazyColumn & Scaffold"),
     P4Bagian1("Pertemuan 4 Bagian 1: State & Rotasi"),
     P4Bagian2("Pertemuan 4 Bagian 2: State Hoisting"),
+    P4Bagian3("Pertemuan 4 Bagian 3 & 4: MVVM + Daftar (if)"),
 }
 
 @Composable
@@ -60,7 +65,7 @@ fun App() = MaterialTheme {
             .safeContentPadding()
             .fillMaxSize()
             .padding(16.dp)
-        val containerModifier = if (layar == Layar.P3Bagian3) {
+        val containerModifier = if (layar == Layar.P3Bagian3 || layar == Layar.P4Bagian3) {
             baseModifier
         } else {
             baseModifier.verticalScroll(rememberScrollState())
@@ -118,6 +123,9 @@ fun App() = MaterialTheme {
                     OutlinedButton(onClick = { layar = Layar.P4Bagian2 }) {
                         Text(Layar.P4Bagian2.label)
                     }
+                    OutlinedButton(onClick = { layar = Layar.P4Bagian3 }) {
+                        Text(Layar.P4Bagian3.label)
+                    }
                 }
 
                 Layar.Latihan1 -> Handson1Screen()
@@ -139,6 +147,24 @@ fun App() = MaterialTheme {
                 Layar.P3Bagian3 -> Bagian3DemoScreen(modifier = Modifier.weight(1f))
                 Layar.P4Bagian1 -> Bagian1StateDemoScreen()
                 Layar.P4Bagian2 -> Bagian2StateHoistingScreen()
+                Layar.P4Bagian3 -> {
+                    var diForm by rememberSaveable { mutableStateOf(false) }
+                    val daftar by PenyimpananLaporan.daftar.collectAsState()
+                    OutlinedButton(onClick = { diForm = !diForm }) {
+                        Text(if (diForm) "Lihat daftar" else "Lapor")
+                    }
+                    if (diForm) {
+                        FormLaporanScreen(
+                            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        )
+                    } else {
+                        LayarUtama(
+                            semua = daftar,
+                            onBuatLaporan = { diForm = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
             }
         }
     }
