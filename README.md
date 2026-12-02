@@ -29,6 +29,17 @@ Seluruh latihan berada di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 2. **Hands-on 2 (`Handson2Counter.kt`)**: membuat state `count` dengan `remember { mutableStateOf(0) }`, menampilkan `"Nilai: $count"`, serta tombol `+` dan `-`.
 3. **Hands-on 3 (`Handson3ProfileCard.kt`)**: menyusun kartu profil dengan `Card`, `Column`, dan `Row` berisi nama, NIM, serta platform.
 
+## Pertemuan 2 - Bagian 1: Model Data, Sealed Class, dan Null Safety
+
+Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/model/`:
+
+1. **`Laporan.kt` (`data class`)**: memiliki field `id: Int`, `judul: String`, `lokasi: String`, `fotoUrl: String?`, dan `status: StatusLaporan = StatusLaporan.Baru`. Satu-satunya kolom nullable adalah `fotoUrl: String?` karena pelapor tidak selalu melampirkan foto.
+2. **`StatusLaporan.kt` (`sealed class`)**: mendefinisikan `Baru` (`data object`), `Diproses(val petugas: String)`, `Selesai(val catatan: String)`, dan `Ditolak(val alasan: String)`.
+3. **Catatan error `when` saat menambahkan `Ditolak`**:
+   * Error kompilasi pada `LaporanExt.kt`: `'when' expression must be exhaustive. Add the 'is Ditolak' branch or an 'else' branch.` (`NO_ELSE_IN_WHEN`).
+   * Perbaikan: menambahkan cabang `is StatusLaporan.Ditolak -> "Ditolak: $alasan"` di `StatusLaporan.label()`.
+4. **`LaporanExt.kt` (extension function)**: menambahkan `label()`, `ringkas()`, dan `adaFoto(): Boolean` memakai safe call dan Elvis (`fotoUrl?.isNotBlank() ?: false`) tanpa operator `!!`.
+
 ## Menjalankan Aplikasi dan Test
 
 * Android (build APK): `./gradlew :androidApp:assembleDebug`
