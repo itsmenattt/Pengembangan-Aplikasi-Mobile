@@ -205,3 +205,44 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 
 ![P4 Bagian 4 Sebelum Tombol Back](docs/screenshots/p4-bagian4-sebelum-back.png)
 ![P4 Bagian 4 Sesudah Tombol Back](docs/screenshots/p4-bagian4-sesudah-back.png)
+
+## Tugas Pertemuan 5
+
+### Bagian 1: NavHost, Lima Rute Bertipe, dan Pengemudi
+
+1. **Dependensi Navigation & Serialization** ([libs.versions.toml](gradle/libs.versions.toml), [shared/build.gradle.kts](shared/build.gradle.kts), [build.gradle.kts](build.gradle.kts)): memasang `org.jetbrains.androidx.navigation:navigation-compose` (`2.9.2`), `kotlinx-serialization-json` (`1.10.0`), dan plugin `org.jetbrains.kotlin.plugin.serialization`.
+2. **Lima Rute Bertipe & `NavHost`** ([Rute.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/nav/Rute.kt), [App.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/App.kt)): mendefinisikan `RuteBeranda`, `RuteDetail(val id: Int)`, `RuteForm`, `RuteAsisten`, dan `RuteProfil`, lalu mengganti percabangan `when` di `App.kt` dengan `NavHost(navController = nav, startDestination = RuteBeranda)`.
+3. **Uji Tombol Kembali Android (`Daftar -> Detail #7 -> Kembali`)**: mengetuk laporan `#7` (*Kipas angin berisik*) membuka `Detail Laporan #7`, lalu menekan tombol Kembali sistem Android (`KEYCODE_BACK`) mengembalikan layar ke `Daftar` tanpa keluar aplikasi.
+4. **Hapus `@Serializable` dari `RuteDetail`**: kompilasi `:shared:compileKotlinJvm` tetap sukses, tetapi saat aplikasi dijalankan di emulator Android langsung *crash* saat startup dengan `kotlinx.serialization.SerializationException: Serializer for class 'RuteDetail' is not found. Please ensure that class is marked as '@Serializable' and that the serialization compiler plugin is applied.`
+
+![P5 Bagian 1 Daftar](screenshots/p5-bagian1-daftar.png)
+![P5 Bagian 1 Detail 7](screenshots/p5-bagian1-detail7.png)
+![P5 Bagian 1 Kembali ke Daftar](screenshots/p5-bagian1-kembali-daftar.png)
+
+### Bagian 2: Back Stack, `LaunchedEffect`, dan Menu Bawah Tiga Tab
+
+1. **`selesai` & `LaunchedEffect` di Form** ([FormLaporanScreen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanScreen.kt)): menambahkan parameter `selesai: () -> Unit = {}` dan `LaunchedEffect(state.pesan)` yang memanggil `selesai()` (`nav.popBackStack()`) otomatis begitu laporan baru tersimpan di `PenyimpananLaporan`.
+2. **Menu Bawah Tiga Tab (`nav.navigate(tab.rute)` polos)** ([Tab.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/nav/Tab.kt)): berpindah `Beranda -> Asisten -> Profil -> Asisten -> Profil` menumpuk riwayat tab di *back stack*, sehingga butuh **5 kali tekan tombol Kembali Android** untuk keluar dari aplikasi.
+3. **Perbaikan dengan `pindahTab`** ([PindahTab.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/nav/PindahTab.kt)): memakai `popUpTo(nav.graph.findStartDestination().id) { saveState = true }`, `launchSingleTop = true`, dan `restoreState = true`. Urutan pindah tab yang sama kini hanya butuh **2 kali tekan tombol Kembali Android** (1 kali ke `Beranda`, 1 kali keluar aplikasi).
+4. **Hapus `restoreState = true` saja**: jumlah tekan Kembali tetap `2`, namun ketikan `"CekAC"` pada `LayarAsisten` terhapus dan reset menjadi kosong setiap kali pengguna berpindah ke `Profil` lalu kembali ke `Asisten`.
+
+![P5 Bagian 2 Bottom Bar](screenshots/p5-bagian2-bottombar.png)
+![P5 Bagian 2 RestoreState Aktif](screenshots/p5-bagian2-asisten-restore.png)
+![P5 Bagian 2 Tanpa RestoreState](screenshots/p5-bagian2-tanpa-restorestate.png)
+![P5 Bagian 2 Auto Kembali Form](screenshots/p5-bagian2-form-auto-kembali.png)
+
+### Bagian 3: Kirim `id`, Detail Memuat Sendiri (`DetailUiState` & `DetailViewModel`)
+
+1. **`DetailUiState` & `DetailViewModel`** ([DetailUiState.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DetailUiState.kt), [DetailViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DetailViewModel.kt), [Bagian3DetailViewModelTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ui/Bagian3DetailViewModelTest.kt)): menyaring `PenyimpananLaporan.daftar` berdasarkan `id` ke dalam `Memuat`, `Ada(laporan)`, atau `TidakDitemukan`.
+2. **Tiga Keadaan di `LayarDetail` & Uji `id` Kosong** ([LayarDetail.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/LayarDetail.kt)): membuka `RuteDetail(99)` lewat tombol uji di tab Asisten menampilkan `"Laporan tidak ditemukan"` beserta tombol `"Kembali"` tanpa *crash*.
+3. **Perubahan Status Reaktif Saat Detail Terbuka**: mengetuk `"Tandai Diproses"` memanggil `PenyimpananLaporan.ubahStatus(...)` dan langsung memperbarui tampilan detail `#7` dari `"Selesai"` menjadi `"Diproses"` (`Ditangani Petugas Piket`) tanpa membuka ulang halaman.
+4. **Uji Rute String `nav.navigate("detail/abc")` (pada Handson2 sebelum `toRoute`)**: aplikasi langsung *crash* di Android dengan `java.lang.IllegalArgumentException: Navigation destination that matches request NavDeepLinkRequest{ uri=android-app://androidx.navigation/detail/abc } cannot be found in the navigation graph ComposeNavGraph(0x0) startDestination={Destination(0x78d845ec) route=home}`, karena `"abc"` gagal dicocokkan ke argumen bertipe `NavType.IntType`. Ini membuktikan keunggulan rute bertipe `@Serializable` + `toRoute` yang memeriksa tipe data saat kompilasi.
+
+![P5 Bagian 3 Detail Ada](screenshots/p5-bagian3-detail-ada.png)
+![P5 Bagian 3 Detail Diubah Live](screenshots/p5-bagian3-detail-diubah.png)
+![P5 Bagian 3 ID Tidak Ditemukan](screenshots/p5-bagian3-tidak-ditemukan.png)
+
+### Bagian 4: Peta Navigasi & Checkpoint Minggu 5
+
+![P5 Bagian 4 Peta Navigasi](screenshots/p5-bagian4-peta-navigasi.png)
+
