@@ -25,6 +25,6 @@ fun LayarDaftar(
     ) {
         Text("LaporKampus", fontSize = 28.sp)
         Text("${semua.size} laporan aktif", color = Color.Gray)
-        semua.take(3).forEach { Text(it.judul) }
+        semua.take(3).forEach { KartuLaporan(it) }
     }
 }

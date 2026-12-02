@@ -104,6 +104,20 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 4. **Rangkaian urutan `Modifier`** ([Bagian2Demo.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/Bagian2Demo.kt)):
    - Pada `Modifier.padding(16.dp).background(Color(0xFFF6EDCF)).padding(8.dp).clickable { ... }`: `padding(16.dp)` pertama menjadi ruang transparan di luar kotak kuning, `background` mewarnai area setelah batas 16 dp tersebut, `padding(8.dp)` kedua memberi jarak di dalam area kuning sekitar teks, dan `clickable` di posisi akhir hanya menerima ketukan pada area kotak kuning bagian dalam.
 
+### Bagian 3: Komponen Reusable, Koleksi, LazyColumn, dan Scaffold
+
+1. **`KartuLaporan` dipakai dengan tiga cara** ([KartuLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/KartuLaporan.kt), [Bagian3Demo.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/Bagian3Demo.kt)):
+   - `KartuLaporan(laporan)` menampilkan judul tebal, lokasi abu-abu, dan `LabelStatus`.
+   - `KartuLaporan(laporan, ringkas = true)` menyembunyikan baris lokasi.
+   - `KartuLaporan(laporan, onKlik = { ... })` melaporkan ketukan kartu ke pemanggil tanpa memutuskan aksi sendiri.
+2. **Menyaring laporan belum `Selesai`, terbaru di atas** ([KoleksiLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/KoleksiLaporan.kt), [LayarUtama.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/LayarUtama.kt)):
+   - `saringBelumSelesaiTerbaru(semua)` merangkai `.filter { it.status !is StatusLaporan.Selesai }.sortedByDescending { it.id }` sehingga hanya laporan `Baru`, `Diproses`, dan `Ditolak` yang ditampilkan dengan `id` terbesar di atas tanpa mengubah daftar sumber.
+3. **Perbandingan 200 laporan: `Column + forEach` vs `LazyColumn`** ([DaftarLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DaftarLaporan.kt), [Bagian3Demo.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/Bagian3Demo.kt)):
+   - `Column` + `forEach` menyusun dan merender seluruh 200 kartu sekaligus sejak awal sehingga penggunaan memori lebih besar dan tidak dapat digulir tanpa `verticalScroll`.
+   - `LazyColumn` dengan `key = { it.id }` hanya menyusun item yang terlihat di viewport lalu mendaur ulang slot saat digulir serta menjaga identitas item saat daftar disaring atau diurutkan ulang.
+4. **Fungsi orde tinggi `ulangi`** ([KoleksiLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/KoleksiLaporan.kt), [Bagian3KoleksiTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ui/Bagian3KoleksiTest.kt)):
+   - `ulangi(kali: Int, aksi: (Int) -> Unit)` mengeksekusi lambda `aksi` dari indeks `1` sampai `kali` dan terverifikasi lewat unit test.
+
 ## Menjalankan Aplikasi dan Test
 
 * Android (build APK): `./gradlew :androidApp:assembleDebug`

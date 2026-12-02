@@ -30,6 +30,7 @@ import id.ac.itera.laporkampus.latihan.Handson3Screen
 import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.model.StatusLaporan
 import id.ac.itera.laporkampus.ui.Bagian2DemoScreen
+import id.ac.itera.laporkampus.ui.Bagian3DemoScreen
 import id.ac.itera.laporkampus.ui.ContohKomponen
 import id.ac.itera.laporkampus.ui.SapaanPelapor
 
@@ -40,6 +41,7 @@ private enum class Layar(val label: String) {
     Latihan3("Hands-on 3: Profile Card"),
     P3Bagian1("Pertemuan 3 Bagian 1: Komponen Dasar"),
     P3Bagian2("Pertemuan 3 Bagian 2: Layout & Modifier"),
+    P3Bagian3("Pertemuan 3 Bagian 3: Kartu, LazyColumn & Scaffold"),
 }
 
 @Composable
@@ -49,12 +51,17 @@ fun App() = MaterialTheme {
     var tampil by remember { mutableStateOf(false) }
 
     Surface(modifier = Modifier.fillMaxSize()) {
+        val baseModifier = Modifier
+            .safeContentPadding()
+            .fillMaxSize()
+            .padding(16.dp)
+        val containerModifier = if (layar == Layar.P3Bagian3) {
+            baseModifier
+        } else {
+            baseModifier.verticalScroll(rememberScrollState())
+        }
         Column(
-            modifier = Modifier
-                .safeContentPadding()
-                .fillMaxSize()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
+            modifier = containerModifier,
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -94,6 +101,9 @@ fun App() = MaterialTheme {
                     OutlinedButton(onClick = { layar = Layar.P3Bagian2 }) {
                         Text(Layar.P3Bagian2.label)
                     }
+                    OutlinedButton(onClick = { layar = Layar.P3Bagian3 }) {
+                        Text(Layar.P3Bagian3.label)
+                    }
                 }
 
                 Layar.Latihan1 -> Handson1Screen()
@@ -112,6 +122,7 @@ fun App() = MaterialTheme {
                     )
                 }
                 Layar.P3Bagian2 -> Bagian2DemoScreen()
+                Layar.P3Bagian3 -> Bagian3DemoScreen(modifier = Modifier.weight(1f))
             }
         }
     }

@@ -61,7 +61,7 @@ fun Bagian2DemoScreen() {
         Card(modifier = Modifier.fillMaxWidth()) {
             LayarDaftar(
                 semua = dataContohBagian2,
-                modifier = Modifier.height(220.dp),
+                modifier = Modifier.height(340.dp),
                 verticalArrangement = modeSusunan.arrangement,
             )
         }
