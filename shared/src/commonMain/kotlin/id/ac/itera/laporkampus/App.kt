@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import id.ac.itera.laporkampus.latihan.Handson2Screen
 import id.ac.itera.laporkampus.latihan.Handson3Screen
 import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.model.StatusLaporan
+import id.ac.itera.laporkampus.ui.Bagian1StateDemoScreen
 import id.ac.itera.laporkampus.ui.Bagian2DemoScreen
 import id.ac.itera.laporkampus.ui.Bagian3DemoScreen
 import id.ac.itera.laporkampus.ui.ContohKomponen
@@ -42,12 +44,13 @@ private enum class Layar(val label: String) {
     P3Bagian1("Pertemuan 3 Bagian 1: Komponen Dasar"),
     P3Bagian2("Pertemuan 3 Bagian 2: Layout & Modifier"),
     P3Bagian3("Pertemuan 3 Bagian 3: Kartu, LazyColumn & Scaffold"),
+    P4Bagian1("Pertemuan 4 Bagian 1: State & Rotasi"),
 }
 
 @Composable
 @Preview
 fun App() = MaterialTheme {
-    var layar by remember { mutableStateOf(Layar.Menu) }
+    var layar by rememberSaveable { mutableStateOf(Layar.Menu) }
     var tampil by remember { mutableStateOf(false) }
 
     Surface(modifier = Modifier.fillMaxSize()) {
@@ -104,6 +107,12 @@ fun App() = MaterialTheme {
                     OutlinedButton(onClick = { layar = Layar.P3Bagian3 }) {
                         Text(Layar.P3Bagian3.label)
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Pertemuan 4", style = MaterialTheme.typography.titleMedium)
+                    OutlinedButton(onClick = { layar = Layar.P4Bagian1 }) {
+                        Text(Layar.P4Bagian1.label)
+                    }
                 }
 
                 Layar.Latihan1 -> Handson1Screen()
@@ -123,6 +132,7 @@ fun App() = MaterialTheme {
                 }
                 Layar.P3Bagian2 -> Bagian2DemoScreen()
                 Layar.P3Bagian3 -> Bagian3DemoScreen(modifier = Modifier.weight(1f))
+                Layar.P4Bagian1 -> Bagian1StateDemoScreen()
             }
         }
     }

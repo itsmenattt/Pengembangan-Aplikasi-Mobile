@@ -146,3 +146,16 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 ![SpaceBetween](docs/screenshots/bagian2-spacebetween.png)
 ![Center](docs/screenshots/bagian2-center.png)
 ![Urutan Modifier](docs/screenshots/bagian2-modifier.png)
+
+## Tugas Pertemuan 4
+
+### Bagian 1: State (`remember`, `rememberSaveable`, dan Tiga Gaya Penulisan)
+
+1. **`FormLaporanVariabelBiasa` dan `println(it)`** ([Bagian1StateDemo.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/Bagian1StateDemo.kt)): memakai `var judul = ""` menghasilkan nilai tetap `""` dan penghitung tetap `0 dari 40 karakter`, sedangkan log `System.out` / UI mencatat `A` lalu `C` (bukan `"AC"`) karena tiap ketukan tetap bertolak dari `value = ""`.
+2. **`remember` + `mutableStateOf` dan penghapusan `remember`**: `by remember { mutableStateOf("") }` menyimpan state lintas recomposition; jika `remember` dihapus (`mutableStateOf("")` langsung di dalam `@Composable`), kompilasi `:shared:compileKotlinJvm` tetap sukses tetapi blok state diinisialisasi ulang menjadi `""` setiap recomposition sehingga ketikan kembali hilang.
+3. **Rotasi emulator Android (`remember` vs `rememberSaveable`)**: saat dirotasi dari portrait ke lanskap, `Judul (remember)` kembali kosong (`0 dari 40 karakter`) karena `Activity` dibuat ulang, sedangkan `Lokasi (rememberSaveable)` tetap mempertahankan `"GKU 2 R305"`.
+4. **Tiga gaya penulisan state**: delegate `var gayaSatu by remember { mutableStateOf("") }`, object `val gayaDua = remember { mutableStateOf("") }` dengan `.value`, dan destructuring `val (gayaTiga, setGayaTiga) = remember { mutableStateOf("") }`.
+
+### Pertemuan 4 Bagian 1: Sebelum dan Sesudah Rotasi Emulator
+![P4 Bagian 1 Sebelum Rotasi](docs/screenshots/p4-bagian1-sebelum-rotasi.png)
+![P4 Bagian 1 Sesudah Rotasi](docs/screenshots/p4-bagian1-sesudah-rotasi.png)
