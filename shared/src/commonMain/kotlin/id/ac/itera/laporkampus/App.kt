@@ -103,7 +103,9 @@ fun App() = MaterialTheme {
                 }
             }
             composable<RuteAsisten> {
-                LayarAsisten()
+                LayarAsisten(
+                    bukaDetail = { id -> nav.navigate(RuteDetail(id)) },
+                )
             }
             composable<RuteProfil> {
                 Column(

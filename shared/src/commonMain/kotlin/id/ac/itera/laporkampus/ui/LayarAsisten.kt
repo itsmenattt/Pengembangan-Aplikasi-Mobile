@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,7 +19,10 @@ import androidx.compose.ui.unit.dp
 
 /** Layar tab Asisten dengan catatan singkat berbasis rememberSaveable untuk menguji restoreState. */
 @Composable
-fun LayarAsisten(modifier: Modifier = Modifier) {
+fun LayarAsisten(
+    bukaDetail: (Int) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     var catatan by rememberSaveable { mutableStateOf("") }
 
     Column(
@@ -41,6 +45,9 @@ fun LayarAsisten(modifier: Modifier = Modifier) {
                 modifier = Modifier.padding(12.dp),
                 style = MaterialTheme.typography.bodyMedium,
             )
+        }
+        OutlinedButton(onClick = { bukaDetail(99) }) {
+            Text("Uji Detail #99 (Tidak Ditemukan)")
         }
     }
 }
