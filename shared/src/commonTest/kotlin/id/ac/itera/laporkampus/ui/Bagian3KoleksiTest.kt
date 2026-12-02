@@ -1,5 +1,6 @@
 package id.ac.itera.laporkampus.ui
 
+import id.ac.itera.laporkampus.data.SumberLaporanPalsu
 import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.model.StatusLaporan
 import kotlin.test.Test
@@ -42,5 +43,17 @@ class Bagian3KoleksiTest {
         val kosong = mutableListOf<Int>()
         ulangi(0) { kosong.add(it) }
         assertTrue(kosong.isEmpty())
+    }
+
+    @Test
+    fun sumberLaporanPalsuMenyediakanMinimalSepuluhContohDenganSemuaStatus() {
+        val contoh = SumberLaporanPalsu().daftarContoh()
+
+        assertTrue(contoh.size >= 10)
+        assertEquals(contoh.size, contoh.map { it.id }.distinct().size)
+        assertTrue(contoh.any { it.status is StatusLaporan.Baru })
+        assertTrue(contoh.any { it.status is StatusLaporan.Diproses })
+        assertTrue(contoh.any { it.status is StatusLaporan.Selesai })
+        assertTrue(contoh.any { it.status is StatusLaporan.Ditolak })
     }
 }

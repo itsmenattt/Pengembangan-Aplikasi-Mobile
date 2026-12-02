@@ -118,6 +118,12 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 4. **Fungsi orde tinggi `ulangi`** ([KoleksiLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/KoleksiLaporan.kt), [Bagian3KoleksiTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ui/Bagian3KoleksiTest.kt)):
    - `ulangi(kali: Int, aksi: (Int) -> Unit)` mengeksekusi lambda `aksi` dari indeks `1` sampai `kali` dan terverifikasi lewat unit test.
 
+### Bagian 4: Checkpoint Minggu 3 (LaporKampus)
+
+1. **Sumber data contoh minimal 10 laporan** ([Sumber.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/Sumber.kt)): `SumberLaporanPalsu().daftarContoh()` menyediakan 10 data `Laporan` mencakup seluruh varian `StatusLaporan` (`Baru`, `Diproses`, `Selesai`, `Ditolak`).
+2. **Layar daftar dengan `LazyColumn`, filter/urut, dan FAB** ([LayarUtama.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/LayarUtama.kt), [Bagian3Demo.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/Bagian3Demo.kt)): menggunakan `SumberLaporanPalsu().daftarContoh()`, penyaringan belum `Selesai` + pengurutan `sortedByDescending`, `KartuLaporan` dengan `LabelStatus`, dan `FloatingActionButton` tambah laporan.
+3. **Pembagian kerja**: dikerjakan oleh Nadia Anatashiva (NIM: 123140060) meliputi implementasi UI `commonMain/ui` Bagian 1–3, integrasi `SumberLaporanPalsu` untuk Checkpoint Minggu 3, unit test koleksi, serta dokumentasi Pertemuan 3.
+
 ## Menjalankan Aplikasi dan Test
 
 * Android (build APK): `./gradlew :androidApp:assembleDebug`
@@ -129,8 +135,14 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 
 ## Screenshot
 
-### Desktop (JVM)
+### Desktop (JVM) — LayarUtama
 ![Desktop JVM](docs/screenshots/desktop-jvm.png)
 
-### Android
+### Android (Emulator API 35) — LayarUtama
 ![Android](docs/screenshots/android.png)
+
+### Bagian 2: `LayarDaftar` (`spacedBy`, `SpaceBetween`, `Center`) dan Urutan `Modifier`
+![spacedBy](docs/screenshots/bagian2-spacedby.png)
+![SpaceBetween](docs/screenshots/bagian2-spacebetween.png)
+![Center](docs/screenshots/bagian2-center.png)
+![Urutan Modifier](docs/screenshots/bagian2-modifier.png)

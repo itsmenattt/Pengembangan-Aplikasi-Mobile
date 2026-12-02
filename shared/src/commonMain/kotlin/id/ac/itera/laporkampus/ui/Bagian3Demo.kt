@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import id.ac.itera.laporkampus.data.SumberLaporanPalsu
 import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.model.StatusLaporan
 
@@ -28,6 +29,7 @@ private enum class TabBagian3(val label: String) {
     Banding200("200 Laporan"),
 }
 
+private val daftarContohSumber = SumberLaporanPalsu().daftarContoh()
 private val daftarBanyakContoh = buatLaporanBanyak(200)
 
 /** Layar demo Bagian 3 untuk KartuLaporan, filter+sortedByDescending, LazyColumn 200 item, dan Scaffold. */
@@ -71,7 +73,7 @@ fun Bagian3DemoScreen(modifier: Modifier = Modifier) {
                     )
                 }
                 LayarUtama(
-                    semua = daftarBanyakContoh.take(12),
+                    semua = daftarContohSumber,
                     hanyaBelumSelesai = hanyaBelumSelesai,
                     onPilih = { statusKlik = "Dipilih #${it.id}: ${it.judul}" },
                     onBuatLaporan = { statusKlik = "FAB Buat laporan ditekan (form di Pertemuan 5)" },
