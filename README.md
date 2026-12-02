@@ -184,3 +184,24 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 ![P4 Bagian 2 Bug Dua Sumber Kebenaran](docs/screenshots/p4-bagian2-bug-dua-sumber.png)
 ![P4 Bagian 2 Form Hoisting](docs/screenshots/p4-bagian2-form-hoisting.png)
 ![P4 Bagian 2 Diagram UDF](docs/screenshots/p4-bagian2-diagram-udf.png)
+
+### Bagian 3: ViewModel, MVVM, `StateFlow`, dan `PenyimpananLaporan`
+
+1. **Arsitektur MVVM Form** ([FormLaporanUiState.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanUiState.kt), [FormLaporanViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanViewModel.kt), [FormLaporanScreen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanScreen.kt)): `FormLaporanViewModel` mengelola `_uiState: MutableStateFlow<FormLaporanUiState>` secara private dan memaparkan `uiState: StateFlow` yang diamati layar melalui `collectAsState()`. Saat emulator Android dirotasi, isian judul `"AC rusak"` dan lokasi `"Lab Komputer 3"` tetap bertahan.
+2. **Aturan judul minimal 3 huruf pada `bisaKirim` dan `galatJudul`**: mengetik `"AC"` (kurang dari 3 huruf) menampilkan `"Judul minimal 3 huruf"` via parameter `pesanGalat` di `KolomTeks` dan menjaga `bisaKirim == false`.
+3. **Eksperimen urutan `StateFlow`** ([Bagian3ViewModelTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ui/Bagian3ViewModelTest.kt)):
+   * Urutan asli (`"" -> "AC" -> "AC" -> "AC mati"`): mencetak 3 baris (`''`, `'AC'`, `'AC mati'`), nilai `"AC"` kedua dilewati karena sama dengan nilai terakhir `StateFlow`.
+   * Urutan ditukar (`"" -> "AC mati" -> "AC mati" -> "AC" -> "" -> "AC"`): mencetak 5 baris (`''`, `'AC mati'`, `'AC'`, `''`, `'AC'`), duplikat `"AC mati"` dilewati sedangkan nilai berbeda tetap dipancarkan berurutan.
+4. **Koneksi Form ke Daftar** ([PenyimpananLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/PenyimpananLaporan.kt), [App.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/App.kt)): `FormLaporanViewModel.kirim()` memanggil `PenyimpananLaporan.tambah(...)` sehingga laporan baru langsung muncul di urutan teratas `LayarUtama` tanpa memuat ulang manual.
+
+![P4 Bagian 3 Galat Judul](docs/screenshots/p4-bagian3-galat-judul.png)
+![P4 Bagian 3 Form MVVM](docs/screenshots/p4-bagian3-form-mvvm.png)
+![P4 Bagian 3 Rotasi MVVM](docs/screenshots/p4-bagian3-rotasi-mvvm.png)
+![P4 Bagian 3 Daftar Bertambah](docs/screenshots/p4-bagian3-daftar-bertambah.png)
+
+### Bagian 4: Hands-on, Praktikum, Checkpoint, dan Uji Tombol Kembali Android
+
+* **Uji tombol Kembali Android saat form dibuka lewat `if` di `App.kt`**: ketika `FormLaporanScreen` sedang tampil lewat pergantian variabel boolean `if (diForm)` dan tombol Kembali sistem Android (`KEYCODE_BACK`) ditekan, aktivitas aplikasi (`id.ac.itera.laporkampus/.MainActivity`) langsung tertutup menuju Launcher (`com.android.launcher3`), bukan kembali ke `LayarUtama`, karena perubahan variabel tidak dicatat pada *back stack* sistem Android.
+
+![P4 Bagian 4 Sebelum Tombol Back](docs/screenshots/p4-bagian4-sebelum-back.png)
+![P4 Bagian 4 Sesudah Tombol Back](docs/screenshots/p4-bagian4-sesudah-back.png)
