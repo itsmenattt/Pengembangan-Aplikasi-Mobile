@@ -4,19 +4,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import id.ac.itera.laporkampus.nav.RuteAsisten
@@ -24,22 +30,48 @@ import id.ac.itera.laporkampus.nav.RuteBeranda
 import id.ac.itera.laporkampus.nav.RuteDetail
 import id.ac.itera.laporkampus.nav.RuteForm
 import id.ac.itera.laporkampus.nav.RuteProfil
+import id.ac.itera.laporkampus.nav.daftarTab
+import id.ac.itera.laporkampus.nav.pindahTab
 import id.ac.itera.laporkampus.ui.FormLaporanScreen
+import id.ac.itera.laporkampus.ui.LayarAsisten
 import id.ac.itera.laporkampus.ui.LayarDaftar
 import id.ac.itera.laporkampus.ui.LayarDetail
 import id.ac.itera.laporkampus.ui.SapaanPelapor
 
-/** Titik masuk utama LaporKampus menggunakan NavHost dengan lima rute bertipe. */
+/** Titik masuk utama LaporKampus dengan NavHost lima rute dan menu bawah tiga tab. */
 @Composable
 @Preview
 fun App() = MaterialTheme {
     val nav = rememberNavController()
+    val backStackEntry by nav.currentBackStackEntryAsState()
+    val tujuan = backStackEntry?.destination
+    val tampilBarBawah = tujuan == null || daftarTab.any { tab ->
+        tujuan.hierarchy.any { it.hasRoute(tab.rute::class) }
+    }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Scaffold(
+        bottomBar = {
+            if (tampilBarBawah) {
+                NavigationBar {
+                    daftarTab.forEach { tab ->
+                        val terpilih = tujuan?.hierarchy?.any {
+                            it.hasRoute(tab.rute::class)
+                        } == true
+                        NavigationBarItem(
+                            selected = terpilih,
+                            onClick = { pindahTab(nav, tab.rute) },
+                            icon = { Icon(tab.ikon, contentDescription = tab.label) },
+                            label = { Text(tab.label) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
         NavHost(
             navController = nav,
             startDestination = RuteBeranda,
-            modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+            modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             composable<RuteBeranda> {
                 LayarDaftar(
@@ -65,13 +97,13 @@ fun App() = MaterialTheme {
                     OutlinedButton(onClick = { nav.popBackStack() }) {
                         Text("Kembali ke Daftar")
                     }
-                    FormLaporanScreen()
+                    FormLaporanScreen(
+                        selesai = { nav.popBackStack() },
+                    )
                 }
             }
             composable<RuteAsisten> {
-                Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
-                    Text("Asisten LaporKampus", style = MaterialTheme.typography.headlineSmall)
-                }
+                LayarAsisten()
             }
             composable<RuteProfil> {
                 Column(
