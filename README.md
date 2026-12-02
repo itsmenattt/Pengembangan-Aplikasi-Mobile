@@ -50,6 +50,17 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
    * Mode berurutan (`ambilLaporan(7)` lalu `ambilRiwayat(7)`): **2503 ms** (1000 ms + 1500 ms).
    * Pola `async { ... }.await()` dalam satu baris: **2528 ms**. Waktunya kembali menjadi penjumlahan berurutan karena `.await()` langsung menahan eksekusi pada `async` pertama hingga selesai sebelum `async` kedua dimulai.
 
+## Pertemuan 2 - Bagian 3: Flow, Interface Sumber, dan Penanganan Error
+
+1. **`pantauStatus(id)` di `LaporanSumber.kt`**: memancarkan status `Baru` -> `Diproses("Pak Joko")` (delay 1500 ms) -> `Selesai("Lampu proyektor diganti")` (delay 2000 ms) sebagai cold `Flow<StatusLaporan>`.
+   * Pengujian `aliran.collect {}` 2x berturut-turut di `LaporanFlowJvmTest`:
+     * Collect 1: `[Menunggu petugas, Ditangani Pak Joko, Selesai: Lampu proyektor diganti]` (**3502 ms**).
+     * Collect 2: `[Menunggu petugas, Ditangani Pak Joko, Selesai: Lampu proyektor diganti]` (**3501 ms**).
+     * Karena Flow bersifat cold, setiap pemanggilan `collect` menjalankan ulang blok `flow` dan seluruh `delay` dari awal.
+   * Tukar urutan `.map` dan `.filter`: memicu error kompilasi `'Check for instance is always 'true'.'` (`IMPOSSIBLE_IS_CHECK_ERROR`) pada `it !is StatusLaporan.Baru` karena setelah `map { it.label() }` tipe nilai di aliran sudah berubah menjadi `String`, bukan lagi `StatusLaporan`. Perbaikan dilakukan dengan menyaring berdasarkan `String` (`it != StatusLaporan.Baru.label()`) atau menaruh `filter` sebelum `map`.
+2. **`Sumber.kt` (`commonMain/data`)**: `interface Sumber<T>` (`ambil`, `pantau`), `contohLaporan(id)`, dan `SumberLaporanPalsu` dengan `pantau(id)` memancarkan 3 status berurutan memakai `.copy(status = ...)`.
+3. **`MuatAman.kt` (`commonMain/data`)**: `muatAman(id)` memvalidasi `require(id > 0)`, melempar ulang `CancellationException` agar pembatalan coroutine tidak tertelan, dan menangkap error lain sebagai pesan ramah.
+
 ## Menjalankan Aplikasi dan Test
 
 * Android (build APK): `./gradlew :androidApp:assembleDebug`
