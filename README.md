@@ -40,6 +40,16 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
    * Perbaikan: menambahkan cabang `is StatusLaporan.Ditolak -> "Ditolak: $alasan"` di `StatusLaporan.label()`.
 4. **`LaporanExt.kt` (extension function)**: menambahkan `label()`, `ringkas()`, dan `adaFoto(): Boolean` memakai safe call dan Elvis (`fotoUrl?.isNotBlank() ?: false`) tanpa operator `!!`.
 
+## Pertemuan 2 - Bagian 2: Coroutines, `async`/`await`, dan `Dispatchers.IO`
+
+1. **Setup dependency**: menambahkan `kotlinx-coroutines-core` ke `gradle/libs.versions.toml` dan `commonMain.dependencies` di `shared/build.gradle.kts`.
+2. **`LaporanSumber.kt` (`commonMain/data`)**:
+   * `ambilLaporan(id)` (`delay(1000)`), `ambilRiwayat(id)` (`delay(1500)` sesuai tugas Bagian 2), dan `muatDetail(id)` memakai `withContext(Dispatchers.IO)` dengan `import kotlinx.coroutines.IO` agar kompilasi di `commonMain` bebas error.
+3. **Hasil pengukuran waktu (`LaporanCoroutinesJvmTest`)**:
+   * Mode paralel (`async` dimulai bersamaan lalu `.await()`): **1510 ms** (mengikuti durasi terlama 1500 ms).
+   * Mode berurutan (`ambilLaporan(7)` lalu `ambilRiwayat(7)`): **2503 ms** (1000 ms + 1500 ms).
+   * Pola `async { ... }.await()` dalam satu baris: **2528 ms**. Waktunya kembali menjadi penjumlahan berurutan karena `.await()` langsung menahan eksekusi pada `async` pertama hingga selesai sebelum `async` kedua dimulai.
+
 ## Menjalankan Aplikasi dan Test
 
 * Android (build APK): `./gradlew :androidApp:assembleDebug`
