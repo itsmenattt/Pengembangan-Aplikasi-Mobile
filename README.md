@@ -90,6 +90,20 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
    - `Icons.Default.Add`: `"Buat laporan"` (menyampaikan fungsi aksi utama membuat laporan baru).
    - `Icons.Default.Place`: `"Lokasi laporan"` saat menjadi ikon penanda lokasi mandiri (atau `null` apabila hanya bersifat dekoratif di samping teks lokasi yang sudah jelas).
 
+### Bagian 2: Menyusun Layar dengan Column, Row, Box, dan Modifier
+
+1. **`LayarDaftar` dengan `spacedBy`, `SpaceBetween`, dan `Center`** ([LayarDaftar.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/LayarDaftar.kt), [Bagian2Demo.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/Bagian2Demo.kt)):
+   - `Arrangement.spacedBy(12.dp)` memberi jarak tetap 12 dp di antara tiap anak `Column`.
+   - `Arrangement.SpaceBetween` membagi sisa ruang vertikal secara merata sehingga item pertama menempel di atas dan item terakhir menempel di bawah.
+   - `Arrangement.Center` mengelompokkan seluruh anak `Column` di tengah sumbu vertikal.
+2. **`BarisLokasi` dengan `weight(2f)` dan `weight(1f)`** ([BarisLokasi.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/BarisLokasi.kt)):
+   - Setelah ruang ikon tempat dihitung, sisa lebar horizontal `Row` dibagi dengan rasio **2 : 1** (~66,7% untuk teks `lokasi` dan ~33,3% untuk teks `waktu`), sehingga `waktu` menempati blok sepertiga kanan alih-alih sekadar menempel di tepi kanan.
+3. **`LabelStatus` dan `FotoLaporan` (menukar urutan anak `Box`)** ([LabelStatus.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/LabelStatus.kt), [FotoLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FotoLaporan.kt)):
+   - `LabelStatus` menangani seluruh varian `StatusLaporan` termasuk `Ditolak` (`Color(0xFFF6D6D6)`).
+   - Urutan normal (`FotoAtauKosong` lalu `LabelStatus`) menampilkan label pil di atas kotak foto; saat urutan ditukar (`LabelStatus` lalu `FotoAtauKosong`), label tertutup oleh kotak foto karena `FotoAtauKosong` memakai `fillMaxSize()` dan anak yang ditulis belakangan digambar paling atas.
+4. **Rangkaian urutan `Modifier`** ([Bagian2Demo.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/Bagian2Demo.kt)):
+   - Pada `Modifier.padding(16.dp).background(Color(0xFFF6EDCF)).padding(8.dp).clickable { ... }`: `padding(16.dp)` pertama menjadi ruang transparan di luar kotak kuning, `background` mewarnai area setelah batas 16 dp tersebut, `padding(8.dp)` kedua memberi jarak di dalam area kuning sekitar teks, dan `clickable` di posisi akhir hanya menerima ketukan pada area kotak kuning bagian dalam.
+
 ## Menjalankan Aplikasi dan Test
 
 * Android (build APK): `./gradlew :androidApp:assembleDebug`

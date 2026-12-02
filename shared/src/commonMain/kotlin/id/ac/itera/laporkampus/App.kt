@@ -29,6 +29,7 @@ import id.ac.itera.laporkampus.latihan.Handson2Screen
 import id.ac.itera.laporkampus.latihan.Handson3Screen
 import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.model.StatusLaporan
+import id.ac.itera.laporkampus.ui.Bagian2DemoScreen
 import id.ac.itera.laporkampus.ui.ContohKomponen
 import id.ac.itera.laporkampus.ui.SapaanPelapor
 
@@ -38,6 +39,7 @@ private enum class Layar(val label: String) {
     Latihan2("Hands-on 2: Counter"),
     Latihan3("Hands-on 3: Profile Card"),
     P3Bagian1("Pertemuan 3 Bagian 1: Komponen Dasar"),
+    P3Bagian2("Pertemuan 3 Bagian 2: Layout & Modifier"),
 }
 
 @Composable
@@ -89,6 +91,9 @@ fun App() = MaterialTheme {
                     OutlinedButton(onClick = { layar = Layar.P3Bagian1 }) {
                         Text(Layar.P3Bagian1.label)
                     }
+                    OutlinedButton(onClick = { layar = Layar.P3Bagian2 }) {
+                        Text(Layar.P3Bagian2.label)
+                    }
                 }
 
                 Layar.Latihan1 -> Handson1Screen()
@@ -106,6 +111,7 @@ fun App() = MaterialTheme {
                         ),
                     )
                 }
+                Layar.P3Bagian2 -> Bagian2DemoScreen()
             }
         }
     }
