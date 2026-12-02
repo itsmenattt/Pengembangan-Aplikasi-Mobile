@@ -75,6 +75,21 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
    ```
 4. **Pembagian kerja**: dikerjakan oleh Nadia Anatashiva (NIM: 123140060) untuk model data, implementasi `SumberLaporanPalsu`, pengujian korutin dan `Flow`, serta dokumentasi Pertemuan 2.
 
+## Tugas Pertemuan 3
+
+### Bagian 1: Dasar Compose Multiplatform
+
+1. **Composable `SapaanPelapor`** ([Sapaan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/Sapaan.kt)): menampilkan teks `"Halo, $nama"` dengan `fontSize = 24.sp` dan dihubungkan melalui [App.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/App.kt) agar berjalan pada target desktop (JVM) maupun Android.
+2. **Pemanggilan dari fungsi biasa (non-`@Composable`)**: saat memanggil `SapaanPelapor("Rina")` di dalam fungsi biasa `panggilTanpaComposable()`, kompilasi `:shared:compileKotlinJvm` gagal dengan pesan error:
+   - `Functions which invoke @Composable functions must be marked with the @Composable annotation`
+   - `@Composable invocations can only happen from the context of a @Composable function`
+   - Perbaikan: memastikan composable hanya dipanggil dari fungsi bertanda `@Composable` (seperti di `App()`).
+3. **Composable `TombolAksi` dan `ContohKomponen`** ([ContohKomponen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/ContohKomponen.kt)): `TombolAksi` menyusun satu `Button` (`"Kirim laporan"`), satu `OutlinedButton` (`"Simpan draf"`), dan satu `TextButton` (`"Batal"`), sedangkan `ContohKomponen(laporan)` menampilkan judul `Laporan` (`FontWeight.Bold`, `maxLines = 1`, `TextOverflow.Ellipsis`), ikon, serta `TombolAksi()`.
+4. **`contentDescription` untuk tiga ikon `LaporKampus`**:
+   - `Icons.Default.Warning` (`tint = Color(0xFF8C1515)`): `"Prioritas tinggi"` (menyampaikan arti urgensi, bukan bentuk segitiga merah).
+   - `Icons.Default.Add`: `"Buat laporan"` (menyampaikan fungsi aksi utama membuat laporan baru).
+   - `Icons.Default.Place`: `"Lokasi laporan"` saat menjadi ikon penanda lokasi mandiri (atau `null` apabila hanya bersifat dekoratif di samping teks lokasi yang sudah jelas).
+
 ## Menjalankan Aplikasi dan Test
 
 * Android (build APK): `./gradlew :androidApp:assembleDebug`

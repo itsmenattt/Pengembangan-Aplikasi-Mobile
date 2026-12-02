@@ -27,12 +27,17 @@ import androidx.compose.ui.unit.dp
 import id.ac.itera.laporkampus.latihan.Handson1Screen
 import id.ac.itera.laporkampus.latihan.Handson2Screen
 import id.ac.itera.laporkampus.latihan.Handson3Screen
+import id.ac.itera.laporkampus.model.Laporan
+import id.ac.itera.laporkampus.model.StatusLaporan
+import id.ac.itera.laporkampus.ui.ContohKomponen
+import id.ac.itera.laporkampus.ui.SapaanPelapor
 
 private enum class Layar(val label: String) {
     Menu("Menu"),
     Latihan1("Hands-on 1: Expect/Actual"),
     Latihan2("Hands-on 2: Counter"),
     Latihan3("Hands-on 3: Profile Card"),
+    P3Bagian1("Pertemuan 3 Bagian 1: Komponen Dasar"),
 }
 
 @Composable
@@ -59,7 +64,7 @@ fun App() = MaterialTheme {
 
             when (layar) {
                 Layar.Menu -> {
-                    Text("Halo, Nadia Anatashiva!", style = MaterialTheme.typography.titleLarge)
+                    SapaanPelapor(nama = "Nadia Anatashiva")
                     Text("NIM: 123140060", style = MaterialTheme.typography.bodyLarge)
                     Text("Platform: ${namaPlatform()}", style = MaterialTheme.typography.bodyMedium)
 
@@ -71,16 +76,36 @@ fun App() = MaterialTheme {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("Hands-on Pertemuan 1", style = MaterialTheme.typography.titleMedium)
 
-                    Layar.entries.filter { it != Layar.Menu }.forEach { item ->
-                        OutlinedButton(onClick = { layar = item }) {
-                            Text(item.label)
+                    Layar.entries
+                        .filter { it == Layar.Latihan1 || it == Layar.Latihan2 || it == Layar.Latihan3 }
+                        .forEach { item ->
+                            OutlinedButton(onClick = { layar = item }) {
+                                Text(item.label)
+                            }
                         }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Pertemuan 3", style = MaterialTheme.typography.titleMedium)
+                    OutlinedButton(onClick = { layar = Layar.P3Bagian1 }) {
+                        Text(Layar.P3Bagian1.label)
                     }
                 }
 
                 Layar.Latihan1 -> Handson1Screen()
                 Layar.Latihan2 -> Handson2Screen()
                 Layar.Latihan3 -> Handson3Screen()
+                Layar.P3Bagian1 -> {
+                    SapaanPelapor(nama = "Rina")
+                    ContohKomponen(
+                        laporan = Laporan(
+                            id = 1,
+                            judul = "Proyektor mati di ruang kuliah",
+                            lokasi = "GKU 1 R201",
+                            fotoUrl = null,
+                            status = StatusLaporan.Baru,
+                        ),
+                    )
+                }
             }
         }
     }
