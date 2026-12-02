@@ -159,3 +159,28 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 ### Pertemuan 4 Bagian 1: Sebelum dan Sesudah Rotasi Emulator
 ![P4 Bagian 1 Sebelum Rotasi](docs/screenshots/p4-bagian1-sebelum-rotasi.png)
 ![P4 Bagian 1 Sesudah Rotasi](docs/screenshots/p4-bagian1-sesudah-rotasi.png)
+
+### Bagian 2: State Turun, Event Naik (`KolomTeks` & `FormLaporan`)
+
+1. **`KolomTeks` stateless dan `FormLaporan`** ([KolomTeks.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/KolomTeks.kt), [FormLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporan.kt)): `KolomTeks` hanya menerima `nilai`, `onUbah`, `label`, `pesanGalat`, `batasKarakter`, dan `satuBaris` tanpa menyimpan `remember` sendiri. `FormLaporan` memakainya ulang tiga kali untuk `Judul`, `Lokasi`, dan `Deskripsi`.
+2. **Tombol `Kosongkan`**: mengosongkan `judul`, `lokasi`, dan `deskripsi` sekaligus di `FormLaporan` karena seluruh state terangkat ke satu sumber kebenaran.
+3. **Eksperimen bug dua sumber kebenaran**: saat `remember { mutableStateOf(nilai) }` sempat diletakkan di dalam `KolomTeks`, menekan `Kosongkan` hanya mereset `FormLaporan` (`Pratinjau` kembali `-` dan `Kirim` nonaktif), sedangkan ketikan di kolom tetap tertinggal. Setelah `remember` lokal dihapus dari `KolomTeks`, ketiga kolom langsung ikut kosong saat `Kosongkan` ditekan.
+4. **Diagram panah State Turun, Event Naik**:
+
+```text
+          +--------------------------------------------------+
+          |   FormLaporan (State Holder / Sumber Tunggal)    |
+          |  judul, lokasi, deskripsi, enabled               |
+          +---------+------------------------------+---------+
+                    |                              ^
+       State Turun  |                              | Event Naik
+     nilai, pesanGalat                             | onUbah(teks), Kosongkan, onKirim
+                    v                              |
+          +---------+------------------------------+---------+
+          | KolomTeks (Judul / Lokasi / Deskripsi) & Tombol  |
+          +--------------------------------------------------+
+```
+
+![P4 Bagian 2 Bug Dua Sumber Kebenaran](docs/screenshots/p4-bagian2-bug-dua-sumber.png)
+![P4 Bagian 2 Form Hoisting](docs/screenshots/p4-bagian2-form-hoisting.png)
+![P4 Bagian 2 Diagram UDF](docs/screenshots/p4-bagian2-diagram-udf.png)

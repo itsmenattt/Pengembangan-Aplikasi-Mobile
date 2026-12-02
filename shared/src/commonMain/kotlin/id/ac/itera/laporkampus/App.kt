@@ -32,6 +32,7 @@ import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.model.StatusLaporan
 import id.ac.itera.laporkampus.ui.Bagian1StateDemoScreen
 import id.ac.itera.laporkampus.ui.Bagian2DemoScreen
+import id.ac.itera.laporkampus.ui.Bagian2StateHoistingScreen
 import id.ac.itera.laporkampus.ui.Bagian3DemoScreen
 import id.ac.itera.laporkampus.ui.ContohKomponen
 import id.ac.itera.laporkampus.ui.SapaanPelapor
@@ -45,6 +46,7 @@ private enum class Layar(val label: String) {
     P3Bagian2("Pertemuan 3 Bagian 2: Layout & Modifier"),
     P3Bagian3("Pertemuan 3 Bagian 3: Kartu, LazyColumn & Scaffold"),
     P4Bagian1("Pertemuan 4 Bagian 1: State & Rotasi"),
+    P4Bagian2("Pertemuan 4 Bagian 2: State Hoisting"),
 }
 
 @Composable
@@ -113,6 +115,9 @@ fun App() = MaterialTheme {
                     OutlinedButton(onClick = { layar = Layar.P4Bagian1 }) {
                         Text(Layar.P4Bagian1.label)
                     }
+                    OutlinedButton(onClick = { layar = Layar.P4Bagian2 }) {
+                        Text(Layar.P4Bagian2.label)
+                    }
                 }
 
                 Layar.Latihan1 -> Handson1Screen()
@@ -133,6 +138,7 @@ fun App() = MaterialTheme {
                 Layar.P3Bagian2 -> Bagian2DemoScreen()
                 Layar.P3Bagian3 -> Bagian3DemoScreen(modifier = Modifier.weight(1f))
                 Layar.P4Bagian1 -> Bagian1StateDemoScreen()
+                Layar.P4Bagian2 -> Bagian2StateHoistingScreen()
             }
         }
     }
