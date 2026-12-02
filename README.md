@@ -61,6 +61,20 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 2. **`Sumber.kt` (`commonMain/data`)**: `interface Sumber<T>` (`ambil`, `pantau`), `contohLaporan(id)`, dan `SumberLaporanPalsu` dengan `pantau(id)` memancarkan 3 status berurutan memakai `.copy(status = ...)`.
 3. **`MuatAman.kt` (`commonMain/data`)**: `muatAman(id)` memvalidasi `require(id > 0)`, melempar ulang `CancellationException` agar pembatalan coroutine tidak tertelan, dan menangkap error lain sebagai pesan ramah.
 
+## Pertemuan 2 - Bagian 4: Checkpoint Minggu 2
+
+1. **Model data (`commonMain/model`)**:
+   * Dua `data class`: `Laporan` (entitas utama, `fotoUrl: String?` nullable) dan `Ruang` (`Ruang.kt`, entitas pendukung dengan `kode`, `gedung`, `lantai`, dan `catatan: String?` nullable).
+   * Satu `sealed class` status: `StatusLaporan` (`Baru`, `Diproses`, `Selesai`, `Ditolak`).
+2. **Sumber data palsu**: `SumberLaporanPalsu : Sumber<Laporan>` mensimulasikan `delay` dan `Flow` perubahan status berurutan melalui `pantau(id)`.
+3. **Contoh keluaran konsol perubahan status (`LaporanFlowJvmTest`)**:
+   ```text
+   #7 Proyektor mati, GKU 1 R201 | Menunggu petugas
+   #7 Proyektor mati, GKU 1 R201 | Ditangani Pak Joko
+   #7 Proyektor mati, GKU 1 R201 | Selesai: Lampu proyektor diganti
+   ```
+4. **Pembagian kerja**: dikerjakan oleh Nadia Anatashiva (NIM: 123140060) untuk model data, implementasi `SumberLaporanPalsu`, pengujian korutin dan `Flow`, serta dokumentasi Pertemuan 2.
+
 ## Menjalankan Aplikasi dan Test
 
 * Android (build APK): `./gradlew :androidApp:assembleDebug`

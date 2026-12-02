@@ -60,4 +60,14 @@ class LaporanModelTest {
         assertEquals(listOf("#1 Proyektor mati, GKU 1 R201"), hasil)
     }
 
+    @Test
+    fun entitasPendukungRuangMendukungCopyDanCatatanNullable() {
+        val ruangAwal = Ruang(kode = "R201", gedung = "GKU 1", lantai = 2)
+        val ruangCatatan = ruangAwal.copy(catatan = "Kapasitas 60 kursi")
+
+        assertEquals(null, ruangAwal.catatan)
+        assertEquals("Kapasitas 60 kursi", ruangCatatan.catatan)
+        assertEquals("GKU 1", ruangAwal.gedung)
+        assertNotEquals(ruangAwal, ruangCatatan)
+    }
 }

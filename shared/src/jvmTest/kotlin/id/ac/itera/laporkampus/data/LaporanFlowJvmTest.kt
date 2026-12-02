@@ -2,6 +2,7 @@ package id.ac.itera.laporkampus.data
 
 import id.ac.itera.laporkampus.model.StatusLaporan
 import id.ac.itera.laporkampus.model.label
+import id.ac.itera.laporkampus.model.ringkas
 import kotlin.system.measureTimeMillis
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,7 +75,7 @@ class LaporanFlowJvmTest {
         val hasilTukarDiperbaiki = pantauStatus(7)
             .map { it.label() }
             .filter { it != labelBaru }
-        val daftarLaporan = sumberLaporan.pantau(7).toList()
+            .toList()
 
         assertEquals(
             listOf("Ditangani Pak Joko", "Selesai: Lampu proyektor diganti"),
@@ -88,7 +89,9 @@ class LaporanFlowJvmTest {
         val awal = sumberLaporan.ambil(7)
         assertEquals(contohLaporan(7), awal)
 
-        val daftarLaporan = sumberLaporan.pantau(7).toList()
+        val daftarLaporan = sumberLaporan.pantau(7)
+            .onEach { println("${it.ringkas()} | ${it.status.label()}") }
+            .toList()
         assertEquals(
             listOf(
                 StatusLaporan.Baru,
@@ -122,7 +125,7 @@ class LaporanFlowJvmTest {
         }
             .map { it.label() }
             .catch { emit("Status tidak bisa dimuat") }
-        val daftarLaporan = sumberLaporan.pantau(7).toList()
+            .toList()
 
         assertEquals(listOf("Menunggu petugas", "Status tidak bisa dimuat"), aliranGagal)
     }
