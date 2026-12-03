@@ -477,7 +477,67 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 
 3. **Hands-on Pertemuan 9** ([P9 - Integrasi AI API - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P9%20-%20Integrasi%20AI%20API%20-%20Hands-on)): menyelesaikan Latihan 1–3 (`RealAiRepository.ask()` dengan `CancellationException` rethrow & `HttpTimeout`, `buildPrompt()` dengan system instruction sebelum input, dan `Handson3ChatScreen` chat UI), serta verifikasi unit test `MockEngine` & prompt injection (`RealAiAndPromptTest`).
 
+---
 
+## Tugas Pertemuan 10
 
+### Bagian 1: Test Pertama di `commonTest`
 
+1. **Konfigurasi Dependensi & Eksekusi Test Desktop (`:shared:jvmTest`)**:
+   * Menambahkan `kotlinx-coroutines-test`, `koin-core`, `koin-compose`, `koin-compose-viewmodel`, `koin-test`, `compose-uiTest`, `compose.desktop.currentOs`, dan plugin JetBrains Kover `0.9.11` pada [libs.versions.toml](gradle/libs.versions.toml) dan [shared/build.gradle.kts](shared/build.gradle.kts).
+   * Perintah menjalankan test target Desktop JVM pada proyek `:shared`:
+     ```bash
+     ./gradlew :shared:jvmTest
+     ```
+2. **Unit Test `bisaKirim` dengan Pola Arrange, Act, Assert**:
+   * Ditulis pada [FormLaporanUiStateTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ui/FormLaporanUiStateTest.kt) (5 test): `formKosongTidakBisaDikirim`, `judulHanyaSpasiTidakBisaDikirim`, `lokasiHanyaSpasiTidakBisaDikirim`, `judulDanLokasiTerisiBisaDikirim`, dan `sedangMengirimTidakBisaDikirimLagi`.
+3. **Eksperimen Regresi `isNotBlank` -> `isNotEmpty`**:
+   * Mengubah sementara `lokasi.isNotBlank()` menjadi `lokasi.isNotEmpty()` pada [FormLaporanUiState.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanUiState.kt) membuat `FormLaporanUiStateTest > lokasiHanyaSpasiTidakBisaDikirim` langsung gagal (`java.lang.AssertionError: Expected value to be false.`, `5 tests completed, 1 failed`), lalu dikembalikan ke `isNotBlank()` hingga seluruh test kembali hijau.
+4. **Versi Tanpa `kotlin.test` (Kotlin Playground / `kotlinc`)**:
+   * Menggunakan fungsi bantu `cek(nama, syarat)` dengan tiga spasi pada judul: saat `bisaKirim` memakai `isNotEmpty()`, keluaran menampilkan `GAGAL judulHanyaSpasiTidakBisaDikirim` (3 LULUS, 1 GAGAL); setelah diubah kembali menjadi `isNotBlank()`, keempat pemeriksaan mencetak `LULUS`.
+
+### Bagian 2: Fake, Test ViewModel, dan UI Test
+
+1. **Fake Sumber Data (`SumberUji`)**:
+   * [SumberUji.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/data/SumberUji.kt) mengimplementasikan `Sumber<Laporan>` secara cepat tanpa jaringan dengan properti `var gagal = false` untuk menyimulasikan kegagalan server serta `val terkirim` untuk inspeksi data terkirim.
+2. **Unit Test `FormLaporanViewModel` & Eksperimen `advanceUntilIdle()`**:
+   * [FormLaporanViewModelTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ui/FormLaporanViewModelTest.kt) mengganti `Dispatchers.Main` di `@BeforeTest`/`@AfterTest` menggunakan `StandardTestDispatcher()` dan `runTest`: `kirimBerhasilMengosongkanForm`, `kirimGagalTidakMenghapusIsian`, serta `judulLebihDariEmpatPuluhKarakterDipotong`.
+   * Menghapus `advanceUntilIdle()` membuat `kirimBerhasilMengosongkanForm` gagal dengan `java.lang.AssertionError: expected:<1> but was:<0>` karena coroutine pada `viewModelScope.launch` masih menunggu di antrean scheduler test.
+3. **Unit Test `AsistenViewModel`**:
+   * [AsistenViewModelTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ui/AsistenViewModelTest.kt) menguji keadaan awal `Kosong`, keadaan `Saran` dengan `AsistenPalsu`, dan keadaan `Gagal` dengan `AsistenGagal` (total 11 unit test baru di P10).
+4. **Compose UI Test (`runComposeUiTest`)**:
+   * [FormLaporanUiTest.kt](shared/src/jvmTest/kotlin/id/ac/itera/laporkampus/ui/FormLaporanUiTest.kt) menambahkan `Modifier.testTag(...)` pada node utama dan menjalankan 6 UI test via `androidx.compose.ui.test.v2.runComposeUiTest` untuk `FormLaporanScreen`, `DaftarScreen`, `LayarAsisten` (sukses & gagal), `LayarDetail`, serta navigasi `LaporKampusApp` dengan Koin (`jvmTest` digunakan agar Skiko desktop UI test berjalan bersih tanpa Robolectric di `androidHostTest`).
+
+### Bagian 3: Koin dan Membaca Stack Trace
+
+1. **Konfigurasi Modul Koin & `KoinApplication`**:
+   * [ModulAplikasi.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/di/ModulAplikasi.kt) mendefinisikan `modulPlatform(...)`, `dataModule`, dan `uiModule`. [App.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/App.kt) membungkus `LaporKampusApp()` dengan `KoinApplication` tanpa `remember` client/sumber atau lambda `viewModel { ... }`.
+2. **Seluruh Layar Memakai `koinViewModel()`**:
+   * [DaftarScreen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DaftarScreen.kt), [LayarDetail.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/LayarDetail.kt) (`parametersOf(id)`), [FormLaporanScreen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanScreen.kt), dan [LayarAsisten.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/LayarAsisten.kt) seluruhnya memakai parameter default `koinViewModel()` sehingga tetap mudah di-override pada UI test.
+   * [DaftarViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DaftarViewModel.kt) digeneralisasi menerima interface `Sumber<Laporan>` agar kompatibel baik dengan `SumberLaporanOffline` di produksi maupun `SumberUji` pada test.
+3. **`ModulAplikasiTest` & `stopKoin()`**:
+   * [ModulAplikasiTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/di/ModulAplikasiTest.kt) mengganti lapisan data dengan `modulUji` (`SumberUji`, `AsistenGagal`) untuk menguji resolusi semua ViewModel pada `uiModule` serta memanggil `stopKoin()` di `@AfterTest`. [ModulAplikasiJvmTest.kt](shared/src/jvmTest/kotlin/id/ac/itera/laporkampus/di/ModulAplikasiJvmTest.kt) ikut memverifikasi `modulPlatform + dataModule + uiModule`.
+4. **Eksperimen Stack Trace `File.kt` (`"tinggi"` -> `""`)**:
+   * Dengan `"tinggi"`, program berhenti di laporan 7 dengan `IllegalStateException: Gagal memuat 7` dan akar masalah di `Caused by: NumberFormatException: For input string: "tinggi"` pada `FileKt.keLaporan(File.kt:4)`.
+   * Saat `"tinggi"` diganti teks kosong `""`: **sebelum perbaikan** (`prioritas.toInt()`), program **tetap crash** di baris 4 (`For input string: ""`); **setelah perbaikan** (`prioritas.toIntOrNull() ?: 3`), program **tetap berjalan normal** dan mencetak `Siap: Laporan(id=7, prioritas=3)`.
+
+### Bagian 4: Hands-on P10, Pengukuran Coverage, dan Draf Sprint 1
+
+1. **Hands-on Pertemuan 10**:
+   * Menyelesaikan `CounterTest` (4 test termasuk decrement batas bawah & positif), `SessionLoggerTest` (2 test termasuk `FakeClockProvider`/`TestTimeSource` dan error sebelum `startSession`), `KoinModuleTest`, serta `AppUiTest` (`runComposeUiTest`) pada repository hands-on ([commit `6d72bd5`](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/commit/6d72bd5ad13eba048e5c041313dd5d47a892e8a5)) dengan **11 test lulus** dan line coverage Kover **`100%`** (`65/65` baris pada cakupan terfilter).
+2. **Verifikasi Test & Coverage Proyek `LaporKampus`**:
+   * Total test lulus setelah perubahan akhir: **69 test JVM** (`:shared:jvmTest`, `0` gagal, `0` dilewati) dan **49 test Android host** (`:shared:testAndroidHostTest`, `0` gagal), serta `:androidApp:assembleDebug` dan `:desktopApp:compileKotlin` sukses.
+   * Pengukuran coverage (`./gradlew :shared:koverLog :shared:koverHtmlReport`): **`79.1324%`** (`1058/1337` baris; 87.3% kelas; `ai` 100%, `di` 97.4%, `domain` 100%, `model` 100%, `nav` 95.8%, `data` 87.9%, `ui` 79.1%).
+
+![P10 Gradle jvmTest Report](screenshots/p10-jvmtest-report.png)
+![P10 Kover Coverage Report](screenshots/p10-kover-coverage.png)
+
+3. **Draf Kebutuhan & Pembagian Kerja Kelompok Sprint 1 (Tema 15 — Kelompok Belajar)**:
+   *(Repository kelompok `Pam-tema15-kelompok-belajar` sengaja tidak disentuh pada cabang latihan pribadi P10 ini.)*
+
+| Peran Anggota | Lingkup Kebutuhan Sprint 1 | Target Deliverable & Verifikasi |
+| :--- | :--- | :--- |
+| **Anggota 1 — Data, Fake & Logic** | Model `SesiBelajar` / `KelompokBelajar`, kontrak `Sumber`, repository lokal SQLDelight + REST client, `SumberUji`, & `AsistenPalsu`/`AsistenGagal` | Unit test `UiState` + `ViewModel` (`runTest`, fake tanpa jaringan/API key) |
+| **Anggota 2 — UI Compose & Navigasi** | Layar Beranda daftar sesi, Form buat/gabung sesi, Layar Detail + Asisten AI rekomendasi topik/jadwal dengan `koinViewModel()` & `testTag` | Minimal 3 UI test (`runComposeUiTest`) untuk form, daftar, dan layar AI |
+| **Anggota 3 — Koin DI, Kualitas & CI** | `ModulAplikasi` (`modulPlatform`, `dataModule`, `uiModule`), `ModulAplikasiTest` (`stopKoin()`), pipeline Gradle test + laporan coverage Kover | `desktopTest` / `jvmTest` lulus di laptop semua anggota dengan coverage `>= 60%` |
 
