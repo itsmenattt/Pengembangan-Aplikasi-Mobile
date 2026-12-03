@@ -6,7 +6,11 @@ import id.ac.itera.laporkampus.data.Sumber
 import id.ac.itera.laporkampus.data.SumberPenyimpananLokal
 import id.ac.itera.laporkampus.data.pesanUntuk
 import id.ac.itera.laporkampus.db.DrafQueries
+import id.ac.itera.laporkampus.domain.daftarGedungContoh
+import id.ac.itera.laporkampus.domain.gedungTerdekat
 import id.ac.itera.laporkampus.model.Laporan
+import id.ac.itera.laporkampus.platform.PenyediaLokasi
+import id.ac.itera.laporkampus.platform.PenyediaLokasiPalsu
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -27,12 +31,13 @@ fun FormLaporanUiState.keLaporan() = Laporan(
     fotoUrl = null,
 )
 
-/** ViewModel FormLaporan dengan pemulihan dan penyimpanan draf otomatis ke SQLDelight serta kirim ke [sumber]. */
+/** ViewModel FormLaporan dengan pemulihan/penyimpanan draf otomatis ke SQLDelight, lampiran foto, dan lokasi. */
 @OptIn(FlowPreview::class)
 class FormLaporanViewModel(
     private val sumber: Sumber<Laporan> = SumberPenyimpananLokal,
     private val q: DrafQueries? = null,
     private val delayKirimMs: Long = 0L,
+    private val penyediaLokasi: PenyediaLokasi = PenyediaLokasiPalsu(),
     scopeOverride: CoroutineScope? = null,
 ) : ViewModel() {
     private val scope = scopeOverride ?: viewModelScope
@@ -71,6 +76,20 @@ class FormLaporanViewModel(
 
     fun ubahDeskripsi(teks: String) {
         _uiState.update { it.copy(deskripsi = teks, pesan = null) }
+    }
+
+    /** Menyimpan foto bukti JPEG dari kamera/berkas platform ke state form. */
+    fun lampirkanFoto(data: ByteArray?) {
+        if (data != null) _uiState.update { it.copy(foto = data) }
+    }
+
+    /** Mengisi kolom lokasi otomatis dari gedung terdekat bila koordinat platform tersedia. */
+    fun isiGedungTerdekat() {
+        scope.launch {
+            val posisi = penyediaLokasi.sekarang() ?: return@launch
+            val terdekat = gedungTerdekat(posisi, daftarGedungContoh) ?: return@launch
+            _uiState.update { it.copy(lokasi = terdekat, pesan = null) }
+        }
     }
 
     fun kosongkan() {

@@ -17,6 +17,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.ac.itera.laporkampus.platform.KolomFotoBukti
+import id.ac.itera.laporkampus.platform.rememberMintaIzinNotifikasi
 
 /** Layar form berbasis MVVM yang mengamati [FormLaporanViewModel] dan memakai ulang [KolomTeks]. */
 @Composable
@@ -26,9 +28,11 @@ fun FormLaporanScreen(
     modifier: Modifier = Modifier,
 ) {
     val state by vm.uiState.collectAsState()
+    val mintaIzinNotifikasi = rememberMintaIzinNotifikasi()
 
     LaunchedEffect(state.pesan) {
         if (state.pesan == "Laporan terkirim") {
+            mintaIzinNotifikasi()
             selesai()
         }
     }
@@ -55,6 +59,11 @@ fun FormLaporanScreen(
             onUbah = vm::ubahDeskripsi,
             label = "Deskripsi",
             satuBaris = false,
+        )
+        KolomFotoBukti(
+            foto = state.foto,
+            onFoto = vm::lampirkanFoto,
+            enabled = !state.sedangMengirim,
         )
         Row(
             modifier = Modifier.fillMaxWidth(),

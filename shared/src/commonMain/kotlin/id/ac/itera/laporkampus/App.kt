@@ -38,6 +38,10 @@ import id.ac.itera.laporkampus.nav.RuteForm
 import id.ac.itera.laporkampus.nav.RuteProfil
 import id.ac.itera.laporkampus.nav.daftarTab
 import id.ac.itera.laporkampus.nav.pindahTab
+import id.ac.itera.laporkampus.platform.Pemberitahu
+import id.ac.itera.laporkampus.platform.PemberitahuPalsu
+import id.ac.itera.laporkampus.platform.PenyediaLokasi
+import id.ac.itera.laporkampus.platform.PenyediaLokasiPalsu
 import id.ac.itera.laporkampus.ui.DaftarScreen
 import id.ac.itera.laporkampus.ui.DaftarViewModel
 import id.ac.itera.laporkampus.ui.DetailViewModel
@@ -47,9 +51,13 @@ import id.ac.itera.laporkampus.ui.LayarAsisten
 import id.ac.itera.laporkampus.ui.LayarDetail
 import id.ac.itera.laporkampus.ui.SapaanPelapor
 
-/** Titik masuk utama LaporKampus dengan NavHost lima rute, database SQLDelight, dan Sumber offline-first. */
+/** Titik masuk utama LaporKampus dengan NavHost lima rute, SQLDelight offline-first, dan fitur platform. */
 @Composable
-fun App(driverFactory: DriverFactory) = MaterialTheme {
+fun App(
+    driverFactory: DriverFactory,
+    pemberitahu: Pemberitahu = PemberitahuPalsu(),
+    penyediaLokasi: PenyediaLokasi = PenyediaLokasiPalsu(),
+) = MaterialTheme {
     val db = remember { LaporKampusDb(driverFactory.createDriver()) }
     val sumber = remember {
         SumberLaporanOffline(db, LaporanApi(buatClient()))
@@ -96,7 +104,9 @@ fun App(driverFactory: DriverFactory) = MaterialTheme {
             }
             composable<RuteDetail> { entry ->
                 val args = entry.toRoute<RuteDetail>()
-                val vm = viewModel(key = "detail_${args.id}") { DetailViewModel(args.id, sumber) }
+                val vm = viewModel(key = "detail_${args.id}") {
+                    DetailViewModel(args.id, sumber, pemberitahu)
+                }
                 LayarDetail(
                     id = args.id,
                     kembali = { nav.popBackStack() },
@@ -104,7 +114,9 @@ fun App(driverFactory: DriverFactory) = MaterialTheme {
                 )
             }
             composable<RuteForm> {
-                val vm = viewModel { FormLaporanViewModel(sumber, db.drafQueries) }
+                val vm = viewModel {
+                    FormLaporanViewModel(sumber, db.drafQueries, penyediaLokasi = penyediaLokasi)
+                }
                 Column(
                     modifier = Modifier
                         .fillMaxSize()

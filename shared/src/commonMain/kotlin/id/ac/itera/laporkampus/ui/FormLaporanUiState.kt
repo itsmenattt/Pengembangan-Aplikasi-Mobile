@@ -5,6 +5,7 @@ data class FormLaporanUiState(
     val judul: String = "",
     val lokasi: String = "",
     val deskripsi: String = "",
+    val foto: ByteArray? = null,
     val sedangMengirim: Boolean = false,
     val pesan: String? = null,
 ) {
@@ -19,4 +20,25 @@ data class FormLaporanUiState(
     /** Tombol Kirim hanya aktif jika judul minimal 3 huruf, lokasi terisi, dan tidak sedang mengirim. */
     val bisaKirim: Boolean
         get() = judul.trim().length >= 3 && lokasi.isNotBlank() && !sedangMengirim
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is FormLaporanUiState) return false
+        return judul == other.judul &&
+            lokasi == other.lokasi &&
+            deskripsi == other.deskripsi &&
+            foto.contentEquals(other.foto) &&
+            sedangMengirim == other.sedangMengirim &&
+            pesan == other.pesan
+    }
+
+    override fun hashCode(): Int {
+        var result = judul.hashCode()
+        result = 31 * result + lokasi.hashCode()
+        result = 31 * result + deskripsi.hashCode()
+        result = 31 * result + (foto?.contentHashCode() ?: 0)
+        result = 31 * result + sedangMengirim.hashCode()
+        result = 31 * result + (pesan?.hashCode() ?: 0)
+        return result
+    }
 }
