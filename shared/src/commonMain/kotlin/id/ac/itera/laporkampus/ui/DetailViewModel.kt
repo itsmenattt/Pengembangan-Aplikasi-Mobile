@@ -6,6 +6,9 @@ import id.ac.itera.laporkampus.data.PenyimpananLaporan
 import id.ac.itera.laporkampus.data.Sumber
 import id.ac.itera.laporkampus.model.Laporan
 import id.ac.itera.laporkampus.model.StatusLaporan
+import id.ac.itera.laporkampus.model.label
+import id.ac.itera.laporkampus.platform.Pemberitahu
+import id.ac.itera.laporkampus.platform.PemberitahuPalsu
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.stateIn
 class DetailViewModel(
     val id: Int,
     private val sumber: Sumber<Laporan>? = null,
+    private val pemberitahu: Pemberitahu = PemberitahuPalsu(),
     scopeOverride: CoroutineScope? = null,
 ) : ViewModel() {
     private val overrideStatus = MutableStateFlow<StatusLaporan?>(null)
@@ -59,12 +63,16 @@ class DetailViewModel(
         initialValue = DetailUiState.Memuat,
     )
 
-    /** Mengubah status laporan yang sedang ditampilkan. */
+    /** Mengirim notifikasi pembaruan status ke implementasi [Pemberitahu] platform aktif. */
+    fun kabari(status: String) = pemberitahu.tampilkan("Laporan #$id", status)
+
+    /** Mengubah status laporan yang sedang ditampilkan lalu memberi kabar lewat [pemberitahu]. */
     fun ubahStatus(statusBaru: StatusLaporan) {
         if (sumber == null) {
             PenyimpananLaporan.ubahStatus(id, statusBaru)
         } else {
             overrideStatus.value = statusBaru
         }
+        kabari(statusBaru.label())
     }
 }
