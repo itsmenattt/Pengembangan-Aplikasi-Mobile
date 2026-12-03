@@ -136,7 +136,11 @@ class OfflineFirstJvmTest {
         val vm1 = FormLaporanViewModel(sumber = sumber, q = db.drafQueries, scopeOverride = this)
         vm1.ubahJudul("Pintu macet")
         vm1.ubahLokasi("GKU 2 R305")
-        delay(650) // debounce(500) menulis otomatis
+        withTimeout(5_000) {
+            while (db.drafQueries.ambilDraf().executeAsOneOrNull()?.judul != "Pintu macet") {
+                delay(25)
+            }
+        }
         vm1.hentikanPantauDraf()
 
         // Simulasikan kirim saat offline -> draf tidak dihapus
@@ -144,8 +148,8 @@ class OfflineFirstJvmTest {
         assertEquals("Pintu macet", vm2.uiState.value.judul)
         assertEquals("GKU 2 R305", vm2.uiState.value.lokasi)
         vm2.kirim()
-        delay(80)
-        assertEquals("Tidak bisa terhubung. Periksa internet.", vm2.uiState.value.pesan)
+        val stateOffline = withTimeout(5_000) { vm2.uiState.first { it.pesan != null } }
+        assertEquals("Tidak bisa terhubung. Periksa internet.", stateOffline.pesan)
         assertEquals("Pintu macet", db.drafQueries.ambilDraf().executeAsOneOrNull()?.judul)
         vm2.hentikanPantauDraf()
 
@@ -155,8 +159,8 @@ class OfflineFirstJvmTest {
         assertEquals("Pintu macet", vm3.uiState.value.judul)
         assertEquals("GKU 2 R305", vm3.uiState.value.lokasi)
         vm3.kirim()
-        delay(80)
-        assertEquals("Laporan terkirim", vm3.uiState.value.pesan)
+        val stateOnline = withTimeout(5_000) { vm3.uiState.first { it.pesan != null } }
+        assertEquals("Laporan terkirim", stateOnline.pesan)
         assertNull(db.drafQueries.ambilDraf().executeAsOneOrNull())
         vm3.hentikanPantauDraf()
     }

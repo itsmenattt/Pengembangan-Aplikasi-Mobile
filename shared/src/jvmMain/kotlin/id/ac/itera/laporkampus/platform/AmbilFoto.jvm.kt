@@ -16,8 +16,8 @@ import java.io.File
 actual fun rememberAmbilFoto(hasil: (ByteArray?) -> Unit): () -> Unit = {
     val dialog = FileDialog(null as Frame?, "Pilih foto bukti", FileDialog.LOAD)
     dialog.isVisible = true
-    val berkas = dialog.file?.let { File(dialog.directory, it) }
-    hasil(berkas?.readBytes())
+    val berkas = dialog.file?.let { File(dialog.directory, it) }?.takeIf { it.isFile && it.canRead() }
+    hasil(berkas?.let { runCatching { it.readBytes() }.getOrNull() })
 }
 
 @Composable

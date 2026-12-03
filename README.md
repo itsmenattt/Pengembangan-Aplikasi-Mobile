@@ -372,7 +372,7 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 
 | Fitur / Aspek | Diminta kapan | Kalau ditolak | Di Desktop | Versi palsu (`commonTest`) |
 | :--- | :--- | :--- | :--- | :--- |
-| Foto Bukti (`CAMERA`) | Hanya saat pengguna menekan `Ambil foto bukti` (just-in-time) | Tampilkan pesan sopan `"Tanpa foto, laporan tetap terkirim."` + tombol `Buka Pengaturan`; tombol `Kirim` tetap aktif | `AmbilFoto.jvm.kt` mengembalikan no-op aman tanpa dialog OS | Uji `FormLaporanViewModel.lampirkanFoto(...)` dengan `ByteArray` tiruan |
+| Foto Bukti (`CAMERA`) | Hanya saat pengguna menekan `Ambil foto bukti` (just-in-time) | Tampilkan pesan sopan `"Tanpa foto, laporan tetap terkirim."` + tombol `Buka Pengaturan`; tombol `Kirim` tetap aktif | `AmbilFoto.jvm.kt` membuka `FileDialog` ("Pilih foto bukti") untuk memilih berkas gambar tanpa perlu izin kamera OS | Uji `FormLaporanViewModel.lampirkanFoto(...)` dengan `ByteArray` tiruan |
 | Notifikasi Status (`POST_NOTIFICATIONS` + `Pemberitahu`) | Saat pertama kali laporan sukses terkirim (`"Laporan terkirim"`) | Aplikasi tidak crash; pengiriman laporan dan penyimpanan lokal tetap berjalan normal | `PemberitahuDesktop` mencetak log ke konsol (`println`) | `PemberitahuPalsu` mencatat seluruh pesan ke `mutableListOf<String>()` |
 | Lokasi Gedung Terdekat (`PenyediaLokasi`) | Saat fitur pengisian lokasi terdekat dipanggil | Jika `null`, kolom `lokasi` dipertahankan dan tetap bisa diisi manual | `PenyediaLokasiDesktop` mengembalikan `null` aman | `PenyediaLokasiPalsu(koordinat)` mengembalikan koordinat tetap atau `null` |
 

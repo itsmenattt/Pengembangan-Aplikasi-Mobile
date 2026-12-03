@@ -6,8 +6,9 @@ import id.ac.itera.laporkampus.domain.gedungTerdekat
 import id.ac.itera.laporkampus.model.StatusLaporan
 import id.ac.itera.laporkampus.ui.DetailViewModel
 import id.ac.itera.laporkampus.ui.FormLaporanViewModel
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -59,14 +60,14 @@ class PlatformP8Test {
         assertContentEquals(contohFoto, vm.uiState.value.foto)
 
         vm.isiGedungTerdekat()
-        delay(20)
-        assertEquals("GKU 2", vm.uiState.value.lokasi)
+        val stateLokasi = withTimeout(5_000) { vm.uiState.first { it.lokasi == "GKU 2" } }
+        assertEquals("GKU 2", stateLokasi.lokasi)
 
         vm.ubahJudul("Proyektor Mati")
         vm.kirim()
-        delay(30)
-        assertEquals("Laporan terkirim", vm.uiState.value.pesan)
-        assertNull(vm.uiState.value.foto)
+        val stateTerkirim = withTimeout(5_000) { vm.uiState.first { it.pesan != null } }
+        assertEquals("Laporan terkirim", stateTerkirim.pesan)
+        assertNull(stateTerkirim.foto)
 
         val vmNullLokasi = FormLaporanViewModel(
             sumber = SumberLaporanPalsu(),
@@ -75,7 +76,7 @@ class PlatformP8Test {
         )
         vmNullLokasi.ubahLokasi("Labtek 3")
         vmNullLokasi.isiGedungTerdekat()
-        delay(20)
+        kotlinx.coroutines.yield()
         assertEquals("Labtek 3", vmNullLokasi.uiState.value.lokasi)
     }
 }
