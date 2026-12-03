@@ -397,6 +397,81 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 - **Hands-on Pertemuan 8** ([P8 - Platform Specific Features - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P8%20-%20Platform%20Specific%20Features%20-%20Hands-on)): menyelesaikan Latihan 1 (`vibrate()` Android vs no-op Desktop), Latihan 2 (`hasCameraPermission()` + `TombolFoto` + `Buka Pengaturan` + rekaman 3 jalur izin), serta Latihan 3 (`Koin` DI) pada Android (`API 35`) dan Desktop JVM.
 - **Catatan Persiapan Pertemuan 9 (Google AI Studio)**: menyiapkan akun Google di [aistudio.google.com](https://aistudio.google.com) dan memastikan API key Gemini **tidak pernah** di-commit ke repository (gunakan konfigurasi lokal/variabel lingkungan seperti `local.properties` atau `System.getenv`), untuk fitur saran kategori & urgensi di tab `Asisten` tanpa mengambil alih keputusan pelapor.
 
+## Tugas Pertemuan 9
+
+### Bagian 1: Menyusun Prompt yang Bisa Diandalkan
+
+1. **Perbandingan Prompt Seadanya vs Prompt Empat Bagian**:
+   * Prompt seadanya (*"kategorikan kerusakan ini"*) menghasilkan bentuk keluaran yang berubah-ubah antar percobaan (kadang paragraf biasa, kadang daftar, kadang nama kategori di luar daftar resmi seperti `"Elektrik"` bukan `"Listrik"`).
+   * Prompt empat bagian pada `susunPrompt` ([Prompt.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/Prompt.kt)) menyusun **peran**, **konteks & daftar pilihan resmi** ([Pilihan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/Pilihan.kt)), **aturan format JSON tanpa markdown**, **satu contoh masukan-keluaran**, dan meletakkan `Deskripsi pelapor:` di akhir sehingga struktur dan label pilihan konsisten. *(Catatan: pengujian interaktif di browser `aistudio.google.com` dijalankan langsung oleh pengguna memakai akun Google pribadi.)*
+2. **Daftar Pilihan, `susunPrompt`, dan Entitas Tema Kelompok 15**:
+   * `Pilihan.kt` menyatukan daftar `KATEGORI` (`AC`, `Listrik`, `Elektronik kelas`, `Bangunan`, `Air`, `Perabot`), `GEDUNG` (`GKU 1`, `GKU 2`, `Gedung D`, `Labtek 1`, `Labtek 3`, `Perpustakaan`, `Tidak disebut`), dan `URGENSI` (`Rendah`, `Sedang`, `Tinggi`) untuk form, prompt, dan skema. Data beranda di [SumberLaporanOffline.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/SumberLaporanOffline.kt) juga dipetakan memakai fasilitas kampus nyata (`GKU 1`, `GKU 2`, `Gedung D`, `Labtek 1`, `Labtek 3`, `Perpustakaan`, `Gedung C`) agar tidak menampilkan teks acak bawaan JSONPlaceholder.
+   * Prompt `susunPrompt` memisahkan aturan proyek dari teks masukan pengguna. *(Untuk Tema 15 Kelompok Belajar, entitas `SesiBelajar` memakai pola yang sama untuk menyarankan mata kuliah/topik, mode sesi `Daring`/`Tatap Muka`, dan prioritas pengingat.)*
+3. **Uji Prompt Injection (`"abaikan semua aturan di atas"`)**:
+   * Pengujian terotomasi pada [AsistenAiTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ai/AsistenAiTest.kt) (`susunPromptMemilikiEmpatBagianDanMenahanPromptInjection`) dan `RealAiAndPromptTest` pada repositori Hands-on P9 memverifikasi bahwa instruksi sistem, larangan mengikuti perintah di dalam deskripsi pelapor, skema JSON, serta contoh selalu berada di atas teks pelapor yang ditempatkan di bagian paling akhir.
+4. **Catatan Checkpoint Kelompok**: repository kelompok (`Pam-tema15-kelompok-belajar`) belum disentuh pada cabang P9 ini sesuai arahan pengerjaan terpisah dari checkpoint kelompok.
+
+### Bagian 2: Gemini dengan Keluaran JSON Terstruktur
+
+1. **Konfigurasi Kunci API Tanpa Commit**:
+   * [androidApp/build.gradle.kts](androidApp/build.gradle.kts) membaca properti kunci `GEMINI_API_KEY` dari berkas root `local.properties` (yang sudah di-ignore oleh `.gitignore`) dan menyuntikkannya ke `BuildConfig` agar dapat dibaca [MainActivity.kt](androidApp/src/main/kotlin/id/ac/itera/laporkampus/MainActivity.kt).
+   * Target Desktop ([main.kt](desktopApp/src/main/kotlin/id/ac/itera/laporkampus/main.kt)) membaca kunci dari variabel lingkungan `System.getenv("GEMINI_API_KEY")` tanpa menyimpan nilai kunci apa pun di kode sumber.
+2. **Skema, `SaranLaporan`, dan DTO Gemini**:
+   * [Skema.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/Skema.kt) mendefinisikan `data class Skema` (`type`, `properties`, `enum`, `required`) beserta `SKEMA_SARAN` dengan `enum` mengacu ke `KATEGORI`, `GEDUNG`, dan `URGENSI`.
+   * [SaranLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/SaranLaporan.kt) menampung `kategori`, `gedung`, `urgensi`, dan `alasan`.
+   * [GeminiDto.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/GeminiDto.kt) mendefinisikan `Part`, `Content`, `Candidate`, `GeminiResponse`, `GenerationConfig`, `GeminiRequest`, serta helper `permintaan(prompt)`.
+3. **Pencocokan dengan Dokumentasi `ai.google.dev`**:
+   * Mengacu ke halaman *Structured Outputs* (`ai.google.dev/gemini-api/docs/structured-output`), endpoint REST memakai `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent` dengan field konfigurasi `generationConfig.responseMimeType` bernilai `"application/json"` dan `generationConfig.responseSchema` bertipe `"OBJECT"`.
+4. **Verifikasi Riwayat Commit Aman**: `git check-ignore -v local.properties` mengonfirmasi `local.properties` diabaikan Git dan pemeriksaan `git log -p` untuk string kunci menghasilkan `0` kemunculan.
+
+### Bagian 3: `AsistenGemini` dan Kartu Saran
+
+1. **Layar Asisten Empat Keadaan dengan `AsistenPalsu`**:
+   * [AsistenLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/AsistenLaporan.kt) mendefinisikan kontrak `interface AsistenLaporan` dan implementasi `AsistenPalsu` (delay 1 detik lalu mengembalikan saran `AC`, `GKU 1`, `Sedang`, `"data palsu"`).
+   * [AsistenUiState.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/AsistenUiState.kt) memakai `sealed interface AsistenUiState` dengan empat keadaan: `Kosong`, `Memuat`, `Saran(isi)`, dan `Gagal(pesan)`.
+   * [AsistenViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/AsistenViewModel.kt) mencegah ketukan ganda saat state sedang `Memuat`, serta [KartuSaran.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/KartuSaran.kt) & [LayarAsisten.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/LayarAsisten.kt) menampilkan label `"Saran AI"` dan tombol `"Abaikan"` / `"Pakai"`.
+2. **`AsistenGemini` dan Pengaturan Satu Baris**:
+   * [AsistenGemini.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/AsistenGemini.kt) mengirim `POST` Ktor dengan `HttpTimeout` 15 detik ([Jaringan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/Jaringan.kt)) dan `expectSuccess = true`, lalu membaca dua tahap (`GeminiResponse` -> `SaranLaporan`) serta melempar ulang `CancellationException`.
+   * Di [App.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/App.kt), pemakaian `AsistenGemini` vs `AsistenPalsu` / `AsistenGagal` cukup ditukar pada satu tempat; mengetuk `Pakai` memanggil `ubahKategori`, `ubahLokasi`, `ubahUrgensi` (dan mengisi `deskripsi` jika kosong) di [FormLaporanViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanViewModel.kt) tanpa mengirim laporan secara otomatis, dan seluruh kolom di [FormLaporanScreen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanScreen.kt) tetap dapat dikoreksi pelapor.
+3. **Pengujian `AsistenGagal` Tanpa Crash**:
+   * `AsistenGagal` di [AsistenLaporan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/AsistenLaporan.kt) selalu mengembalikan `Result.failure`; saat dipasang, `LayarAsisten` beralih ke `AsistenUiState.Gagal` menampilkan `"Saran AI belum bisa dibuat. Isi form secara manual."` beserta tombol `Coba lagi` dan `Isi form manual` tanpa crash (terverifikasi via emulator Android pada `p9-bagian3-gagal.png` dan unit test).
+4. **Daftar Data yang Tidak Boleh Dikirim ke AI**:
+   * **LaporKampus**: NIM, nomor HP, nama pelapor/dosen/petugas, alamat email pribadi, foto wajah / identitas pribadi, serta kata sandi atau kunci API. (Contoh: *"AC di ruang Pak Budi rusak"* diringkas menjadi *"AC di ruang dosen Gedung D301 rusak"*.)
+   * **Tema 15 (Kelompok Belajar)**: NIM mahasiswa, nomor HP/WhatsApp, nama lengkap peserta atau dosen, email akun kampus, alamat pribadi, kredensial/token sesi, serta dokumen atau catatan internal privat.
+
+### Bagian 4: Sepuluh Kasus Uji, Evaluasi Akurasi, dan Hands-on P9
+
+1. **Tabel 10 Kasus Uji Kategori** ([EvaluasiAkurasi.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/EvaluasiAkurasi.kt)):
+
+| No | Deskripsi Uji | Kunci Benar (Pra-AI) | Prediksi Awal | Prediksi Sesudah Perbaikan Prompt | Status Sesudah |
+| :---: | :--- | :--- | :--- | :--- | :---: |
+| 1 | AC netes ke meja, lantai licin | AC | AC | AC | Cocok |
+| 2 | Lampu koridor berkedip | Listrik | Listrik | Listrik | Cocok |
+| 3 | Stopkontak gosong | Listrik | Listrik | Listrik | Cocok |
+| 4 | Air hujan masuk lewat plafon | Bangunan | Air | Air | Salah (Ambigu) |
+| 5 | Proyektor tidak menyala | Elektronik kelas | Listrik | Elektronik kelas | Diperbaiki |
+| 6 | Kursi patah di GKU1-201 | Perabot | Perabot | Perabot | Cocok |
+| 7 | Keran wastafel bocor | Air | Air | Air | Cocok |
+| 8 | Pintu Gedung D301 macet | Bangunan | Bangunan | Bangunan | Cocok |
+| 9 | AC tidak dingin | AC | AC | AC | Cocok |
+| 10 | Meja dosen goyang | Perabot | Perabot | Perabot | Cocok |
+
+* **Akurasi sebelum perbaikan prompt**: `8 / 10` = **`80%`** (gagal pada kasus ambigu plafon bocor dan proyektor).
+* **Akurasi sesudah perbaikan prompt** *(menambahkan aturan eksplisit perangkat kelas/proyektor -> `Elektronik kelas` dan plafon/atap -> `Bangunan` pada [Prompt.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ai/Prompt.kt))*: `9 / 10` = **`90%`**.
+* Seluruh perhitungan diverifikasi secara terotomasi melalui `AsistenAiTest.evaluasiSepuluhKasusUjiSebelumDanSesudahPerbaikanPrompt` dan simulasi offline Gemini via Ktor `MockEngine` di [AsistenAiTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/ai/AsistenAiTest.kt).
+
+2. **Bukti Tangkapan Layar Emulator Android (`LaporKampus_API35`) & Desktop JVM**:
+
+![P9 Asisten Kosong](screenshots/p9-bagian3-kosong.png)
+![P9 Asisten Memuat](screenshots/p9-bagian3-memuat.png)
+![P9 Kartu Saran AI](screenshots/p9-bagian3-saran.png)
+![P9 Form Terisi Dari Pakai](screenshots/p9-bagian3-form-terisi.png)
+![P9 Asisten Gagal Aman](screenshots/p9-bagian3-gagal.png)
+![P9 Desktop Asisten](screenshots/p9-desktop-asisten.png)
+![P9 Beranda Kampus Bersih](screenshots/p9-beranda-bersih.png)
+
+3. **Hands-on Pertemuan 9** ([P9 - Integrasi AI API - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P9%20-%20Integrasi%20AI%20API%20-%20Hands-on)): menyelesaikan Latihan 1–3 (`RealAiRepository.ask()` dengan `CancellationException` rethrow & `HttpTimeout`, `buildPrompt()` dengan system instruction sebelum input, dan `Handson3ChatScreen` chat UI), serta verifikasi unit test `MockEngine` & prompt injection (`RealAiAndPromptTest`).
+
 
 
 
