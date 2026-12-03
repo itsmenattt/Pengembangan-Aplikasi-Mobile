@@ -1,0 +1,21 @@
+CREATE TABLE LaporanEntity (
+    id INTEGER NOT NULL PRIMARY KEY,
+    judul TEXT NOT NULL,
+    lokasi TEXT NOT NULL,
+    status TEXT NOT NULL,
+    petugas TEXT
+);
+
+semua:
+SELECT * FROM LaporanEntity
+ORDER BY id DESC;
+
+byId:
+SELECT * FROM LaporanEntity WHERE id = ?;
+
+simpan:
+INSERT OR REPLACE INTO LaporanEntity
+VALUES (?, ?, ?, ?, ?);
+
+hapusSemua:
+DELETE FROM LaporanEntity;
