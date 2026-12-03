@@ -269,5 +269,23 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 3. **`buatClient()` dan `LaporanApi`** ([Jaringan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/Jaringan.kt), [LaporanApi.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/LaporanApi.kt)): mengonfigurasi satu `HttpClient` dengan `ContentNegotiation` (`ignoreUnknownKeys = true`), `HttpTimeout` (`10_000` ms), dan `expectSuccess = true`, serta `BASE_URL = "https://jsonplaceholder.typicode.com"` untuk `semua()`, `ambil(id)`, dan `kirim(baru)`.
 4. **Uji Mematikan `ignoreUnknownKeys`** ([LaporanApiTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/data/LaporanApiTest.kt)): ketika `ignoreUnknownKeys = false` menghadapi kunci tambahan `"userId"` pada JSON server, Ktor gagal melempar `io.ktor.serialization.JsonConvertException: Illegal input: Encountered an unknown key 'userId' at offset 11 at path: $[0]`.
 
+### Bagian 3: Repository dan Tiga Keadaan Layar
+
+1. **`pesanUntuk`, `SumberLaporanJaringan`, dan `keLaporan()`** ([Pesan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/Pesan.kt), [SumberLaporanJaringan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/SumberLaporanJaringan.kt), [LaporanDto.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/LaporanDto.kt), [PesanDanSumberTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/data/PesanDanSumberTest.kt)): memetakan exception Ktor ke pesan bahasa Indonesia yang jelas dan menghubungkan `Sumber<Laporan>` ke `LaporanApi`.
+2. **Tiga Keadaan Layar Daftar (`DaftarUiState`) & Uji Mode Pesawat** ([DaftarUiState.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DaftarUiState.kt), [DaftarViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DaftarViewModel.kt), [DaftarScreen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DaftarScreen.kt), [PesanGagal.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/PesanGagal.kt)): menampilkan `Memuat` (loading), `Gagal` (`Tidak bisa terhubung. Periksa internet.` + tombol `Coba lagi` saat mode pesawat), dan `Berhasil` (daftar laporan dari `https://jsonplaceholder.typicode.com/posts`, pulih saat `Coba lagi` ditekan setelah internet aktif).
+3. **Kirim Laporan lewat Jaringan di `FormLaporan`** ([FormLaporanViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanViewModel.kt), [FormLaporanScreen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanScreen.kt)): `kirim()` memanggil `sumber.kirim(s.keLaporan())`, tetap di form dengan input tetap terjaga dan menampilkan pesan error bila gagal/timeout, serta hanya memanggil `selesai()` kembali ke daftar ketika `state.pesan == "Laporan terkirim"`.
+4. **Tantangan Keadaan Keempat `Kosong` (`sealed interface`)**: saat menambahkan sementara `data object Kosong : DaftarUiState` ke `DaftarUiState`, kompilator Kotlin menunjuk langsung blok `when (state)` di `DaftarScreen.kt:25:9` dengan galat `'when' expression must be exhaustive. Add the 'Kosong' branch or an 'else' branch.` sebelum cabang pengujian sementara dihapus kembali.
+
+![P6 Bagian 3 Daftar Berhasil](screenshots/p6-bagian3-berhasil.png)
+![P6 Bagian 3 Gagal Mode Pesawat](screenshots/p6-bagian3-gagal-pesawat.png)
+![P6 Bagian 3 Coba Lagi Berhasil](screenshots/p6-bagian3-coba-lagi-berhasil.png)
+![P6 Bagian 3 Form Gagal Tetap di Form](screenshots/p6-bagian3-form-gagal-tetap.png)
+
+### Bagian 4: Hands-on P6 & Persiapan Pertemuan 7
+
+- **API Endpoint Proyek Pribadi (`LaporKampus`)**: `https://jsonplaceholder.typicode.com` (`/posts` untuk `GET` semua laporan, `GET /posts/{id}` untuk detail, `POST /posts` untuk kirim laporan baru).
+- **Hands-on Pertemuan 6** ([P6 - Networking REST API - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P6%20-%20Networking%20REST%20API%20-%20Hands-on)): menyelesaikan Latihan 1–3, mengubah `UiState` menjadi `sealed interface UiState`, memetakan galat via `pesanUntuk`, dan menguji keadaan `Error` dengan mode pesawat di emulator Android.
+- **Catatan Checkpoint Kelompok & Masalah Pertemuan 7**: repository kelompok (`Pam-tema15-kelompok-belajar`) dikerjakan bersama per kelompok; sementara masalah utama menuju Pertemuan 7 (data hilang saat offline dibuka ulang karena belum ada penyimpanan persisten lokal) akan diselesaikan melalui cache/database lokal.
+
 
 
