@@ -23,6 +23,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import java.util.Properties
 import kotlin.test.Test
@@ -81,16 +82,16 @@ class OfflineFirstJvmTest {
         val vm = DaftarViewModel(sumber, scopeOverride = scopeVm)
         val subscriber = launch { vm.laporan.collect {} }
 
-        delay(200)
-        assertEquals(listOf("Kursi patah", "AC mati"), vm.laporan.value.map { it.judul })
+        val hasilAwal = withTimeout(5_000) { vm.laporan.first { it.size == 2 } }
+        assertEquals(listOf("Kursi patah", "AC mati"), hasilAwal.map { it.judul })
         assertNull(vm.pesan.value)
 
         // Simulasikan mode pesawat lalu segarkan ulang
         isOffline = true
         vm.segarkan()
-        delay(150)
+        val pesanOffline = withTimeout(5_000) { vm.pesan.first { it != null } }
         assertEquals(listOf("Kursi patah", "AC mati"), vm.laporan.value.map { it.judul })
-        assertEquals("Offline. Menampilkan data terakhir.", vm.pesan.value)
+        assertEquals("Offline. Menampilkan data terakhir.", pesanOffline)
 
         // Internet kembali aktif: segarkan menimpa tabel dan Flow memperbarui daftar
         isOffline = false
@@ -102,8 +103,9 @@ class OfflineFirstJvmTest {
             ]
         """.trimIndent()
         vm.segarkan()
-        delay(150)
-        assertEquals(listOf("Pintu macet", "Kursi patah", "AC mati"), vm.laporan.value.map { it.judul })
+        val hasilSegar = withTimeout(5_000) { vm.laporan.first { it.size == 3 } }
+        assertEquals(listOf("Pintu macet", "Kursi patah", "AC mati"), hasilSegar.map { it.judul })
+        withTimeout(5_000) { vm.pesan.first { it == null } }
         assertNull(vm.pesan.value)
 
         // CancellationException tidak dianggap offline

@@ -1,11 +1,15 @@
 package id.ac.itera.laporkampus.platform
 
+import id.ac.itera.laporkampus.data.SumberLaporanPalsu
 import id.ac.itera.laporkampus.domain.daftarGedungContoh
 import id.ac.itera.laporkampus.domain.gedungTerdekat
 import id.ac.itera.laporkampus.model.StatusLaporan
 import id.ac.itera.laporkampus.ui.DetailViewModel
+import id.ac.itera.laporkampus.ui.FormLaporanViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
@@ -41,5 +45,37 @@ class PlatformP8Test {
         val palsu = PenyediaLokasiPalsu(Koordinat(1.2, 2.4))
         assertEquals("GKU 2", gedungTerdekat(palsu.sekarang()!!, daftarGedungContoh))
         assertNull(PenyediaLokasiPalsu(null).sekarang())
+    }
+
+    @Test
+    fun formLampirkanFotoDanIsiGedungTerdekat() = runBlocking {
+        val vm = FormLaporanViewModel(
+            sumber = SumberLaporanPalsu(),
+            penyediaLokasi = PenyediaLokasiPalsu(Koordinat(1.2, 2.4)),
+            scopeOverride = this,
+        )
+        val contohFoto = byteArrayOf(1, 2, 3, 4)
+        vm.lampirkanFoto(contohFoto)
+        assertContentEquals(contohFoto, vm.uiState.value.foto)
+
+        vm.isiGedungTerdekat()
+        delay(20)
+        assertEquals("GKU 2", vm.uiState.value.lokasi)
+
+        vm.ubahJudul("Proyektor Mati")
+        vm.kirim()
+        delay(30)
+        assertEquals("Laporan terkirim", vm.uiState.value.pesan)
+        assertNull(vm.uiState.value.foto)
+
+        val vmNullLokasi = FormLaporanViewModel(
+            sumber = SumberLaporanPalsu(),
+            penyediaLokasi = PenyediaLokasiPalsu(null),
+            scopeOverride = this,
+        )
+        vmNullLokasi.ubahLokasi("Labtek 3")
+        vmNullLokasi.isiGedungTerdekat()
+        delay(20)
+        assertEquals("Labtek 3", vmNullLokasi.uiState.value.lokasi)
     }
 }

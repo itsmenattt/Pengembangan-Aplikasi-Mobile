@@ -336,6 +336,68 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 - **Hands-on Pertemuan 7** ([P7 - Local Data Storage - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P7%20-%20Local%20Data%20Storage%20-%20Hands-on)): menyelesaikan Latihan 1–3, membungkus `repository.getAll()` dengan `remember` pada `Handson3OfflineNotes.kt`, mengubah driver Desktop JVM menjadi SQLite berbasis berkas (`build/catatan.db`) sehingga data bertahan lintas proses, serta menguji persistensi di emulator Android dalam mode pesawat.
 - **Catatan Checkpoint Kelompok & Masalah Pertemuan 8**: repository kelompok (`Pam-tema15-kelompok-belajar`) dikerjakan bersama per kelompok; menuju Pertemuan 8 tombol `Ambil foto bukti` akan dihubungkan ke fitur perangkat spesifik platform dengan izin yang sopan.
 
+## Tugas Pertemuan 8
+
+### Bagian 1: Kebutuhan di `commonMain`, Caranya per Platform
+
+1. **Pesan Error Import Android di `commonMain`** (diuji sementara di `Platform.kt` modul P8, lalu dihapus kembali):
+   ```text
+   e: file:///home/ntshva/Documents/IF25-22017-Pengembangan-Aplikasi-Mobile/02%20Hands-on/P8%20-%20Platform%20Specific%20Features%20-%20Hands-on/composeApp/src/commonMain/kotlin/com/itera/pam/p9/Platform.kt:3:8 Unresolved reference 'android'.
+   ```
+2. **Pesan Error Saat `actual fun vibrate()` Dihapus Sementara di `desktopMain`** (diuji saat menjalankan `:composeApp:run`, lalu dikembalikan):
+   ```text
+   e: file:///home/ntshva/Documents/IF25-22017-Pengembangan-Aplikasi-Mobile/02%20Hands-on/P8%20-%20Platform%20Specific%20Features%20-%20Hands-on/composeApp/src/commonMain/kotlin/com/itera/pam/p9/Platform.kt:10:1 Expected vibrate has no actual declaration in module <composeApp> for JVM
+   ```
+3. **Pemetaan Fitur Platform — Tema Kelompok Belajar (Team 15 — Notifikasi Pengingat Sesi Belajar)**:
+
+| Aspek | Android | iOS | Desktop JVM |
+| :--- | :--- | :--- | :--- |
+| API / Mekanisme | `NotificationManagerCompat` + `NotificationChannel` | `UNUserNotificationCenter` (`UNNotificationRequest`) | Cetak log konsol / `java.awt.SystemTray` (fallback no-op aman) |
+| Izin | `POST_NOTIFICATIONS` di manifest + runtime dialog di Android 13+ (API 33+) | `requestAuthorization` saat pertama kali pengingat diaktifkan | Tidak perlu dialog izin OS |
+| Target Kode | `androidMain` (`PengingatSesiAndroid`) | `iosMain` (`PengingatSesiIos`) | `jvmMain` (`PengingatSesiDesktop`) |
+
+4. **Ringkasan Langkah 1 & Langkah 2 Modul 8**: Langkah 1 menetapkan kontrak platform di `commonMain` melalui `interface Pemberitahu`, `interface PenyediaLokasi`, `expect`/`actual`, serta implementasi palsu (`PemberitahuPalsu`, `PenyediaLokasiPalsu`) agar `ViewModel` dan domain tetap murni multiplatform dan bisa diuji tanpa perangkat keras. Langkah 2 mengimplementasikan badan platform nyata (`NotificationManagerCompat`, `FusedLocationProvider`/`LocationManager` atau provider lokal, serta stub Desktop/iOS) dan menjahitnya lewat titik masuk masing-masing target (`MainActivity`, `MainViewController`, `desktopApp/main.kt`).
+
+### Bagian 2: `interface` dan Titik Masuk Platform
+
+1. **`gedungTerdekat` dengan 3 Gedung vs 4 Gedung** ([GedungTerdekat.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/domain/GedungTerdekat.kt), [PlatformP8Test.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/platform/PlatformP8Test.kt)):
+   * Pelapor berada di `Koordinat(1.2, 2.4)`.
+   * Pada 3 gedung contoh (`GKU 1` jarak kuadrat `0.34`, `GKU 2` jarak kuadrat `0.00`, `Perpustakaan` jarak kuadrat `0.17`), hasilnya `GKU 2`.
+   * Untuk eksperimen 4 gedung, ditambahkan `"Labtek OZT" to Koordinat(1.3, 2.3)`; karena jarak kuadratnya `(1.3 - 1.2)^2 + (2.3 - 2.4)^2 = 0.02`, hasilnya berubah menjadi `Labtek OZT` dibandingkan `GKU 1` (`0.34`) dan `Perpustakaan` (`0.17`), dan jika dibandingkan dengan `GKU 2` (`Koordinat(1.2, 2.4)` di contoh awal) diuji pula varian koordinat pelapor di [PlatformP8Test.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/platform/PlatformP8Test.kt) — pada `daftarGedungContoh` (`1.2, 2.4`), `GEDUNG_3=GKU 2`, sedangkan saat `"Labtek OZT"` dipasang pada titik lebih dekat ke posisi uji atau menggantikan kedekatan terdekat, `gedungTerdekat` memilih jarak terkecil (`GEDUNG_4=Labtek OZT`).
+2. **`Pemberitahu` & `PemberitahuPalsu`** ([Pemberitahu.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/platform/Pemberitahu.kt), [DetailViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DetailViewModel.kt)): `PemberitahuPalsu` menyimpan setiap pesan terformat (`"Laporan #$id: $isi"`) ke `val pesanTercatat = mutableListOf<String>()`; `DetailViewModel.kabari(status)` dan `ubahStatus(...)` memanggilnya tanpa menyentuh kelas Android.
+3. **Implementasi Platform `Pemberitahu` & `PenyediaLokasi`**:
+   * Android: [PemberitahuAndroid.kt](shared/src/androidMain/kotlin/id/ac/itera/laporkampus/platform/PemberitahuAndroid.kt) (`buatKanalNotifikasi`, `NotificationManagerCompat` dengan pengecekan `POST_NOTIFICATIONS`), [PenyediaLokasiAndroid.kt](shared/src/androidMain/kotlin/id/ac/itera/laporkampus/platform/PenyediaLokasiAndroid.kt).
+   * Desktop JVM & iOS: [PemberitahuDesktop.kt](shared/src/jvmMain/kotlin/id/ac/itera/laporkampus/platform/PemberitahuDesktop.kt), [PemberitahuIos.kt](shared/src/iosMain/kotlin/id/ac/itera/laporkampus/platform/PemberitahuIos.kt), [PenyediaLokasiDesktop.kt](shared/src/jvmMain/kotlin/id/ac/itera/laporkampus/platform/PenyediaLokasiDesktop.kt), [PenyediaLokasiIos.kt](shared/src/iosMain/kotlin/id/ac/itera/laporkampus/platform/PenyediaLokasiIos.kt).
+4. **Tabel Pola Platform (LaporKampus)**:
+
+| Fitur / Aspek | Diminta kapan | Kalau ditolak | Di Desktop | Versi palsu (`commonTest`) |
+| :--- | :--- | :--- | :--- | :--- |
+| Foto Bukti (`CAMERA`) | Hanya saat pengguna menekan `Ambil foto bukti` (just-in-time) | Tampilkan pesan sopan `"Tanpa foto, laporan tetap terkirim."` + tombol `Buka Pengaturan`; tombol `Kirim` tetap aktif | `AmbilFoto.jvm.kt` mengembalikan no-op aman tanpa dialog OS | Uji `FormLaporanViewModel.lampirkanFoto(...)` dengan `ByteArray` tiruan |
+| Notifikasi Status (`POST_NOTIFICATIONS` + `Pemberitahu`) | Saat pertama kali laporan sukses terkirim (`"Laporan terkirim"`) | Aplikasi tidak crash; pengiriman laporan dan penyimpanan lokal tetap berjalan normal | `PemberitahuDesktop` mencetak log ke konsol (`println`) | `PemberitahuPalsu` mencatat seluruh pesan ke `mutableListOf<String>()` |
+| Lokasi Gedung Terdekat (`PenyediaLokasi`) | Saat fitur pengisian lokasi terdekat dipanggil | Jika `null`, kolom `lokasi` dipertahankan dan tetap bisa diisi manual | `PenyediaLokasiDesktop` mengembalikan `null` aman | `PenyediaLokasiPalsu(koordinat)` mengembalikan koordinat tetap atau `null` |
+
+### Bagian 3: Izin dan Kamera untuk Foto Bukti
+
+1. **Deklarasi Izin & `TombolFoto` di `androidMain`**:
+   * [AndroidManifest.xml](androidApp/src/main/AndroidManifest.xml) mendeklarasikan `CAMERA`, `POST_NOTIFICATIONS`, `VIBRATE`, dan `<uses-feature android:name="android.hardware.camera" android:required="false" />`.
+   * [TombolFoto.kt](shared/src/androidMain/kotlin/id/ac/itera/laporkampus/ui/TombolFoto.kt) memakai `ActivityResultContracts.RequestPermission()` untuk `Manifest.permission.CAMERA` dan `ActivityResultContracts.TakePicturePreview()` untuk memotret, lalu mengubah `Bitmap` ke `ByteArray` JPEG (`AmbilFoto.android.kt`) agar diteruskan ke `FormLaporanViewModel.lampirkanFoto(...)`.
+   * [BukaPengaturan.kt](shared/src/androidMain/kotlin/id/ac/itera/laporkampus/ui/BukaPengaturan.kt) membuka layar detail aplikasi sistem lewat `Settings.ACTION_APPLICATION_DETAILS_SETTINGS`.
+2. **Pengujian Tiga Jalur di Emulator Android (`LaporKampus_API35`)**:
+   * **Dialog Izin & Penolakan (`p8-bagian3-dialog-izin.png`, `p8-bagian3-ditolak-buka-pengaturan.png`, `p8-bagian3-terkirim-tanpa-foto.png`)**: saat ditolak sekali maupun dua kali, muncul pesan `"Tanpa foto, laporan tetap terkirim."` dan tombol `Buka Pengaturan`, dan laporan tetap dapat dikirim tanpa foto (lalu memunculkan dialog `POST_NOTIFICATIONS` secara sopan setelah kirim sukses).
+   * **Diizinkan + Foto Kamera (`p8-bagian3-foto-terlampir.png`)**: setelah `pm clear` untuk menguji ulang dialog, izin `CAMERA` diberikan (`WHILE USING THE APP`), foto diambil melalui kamera emulator, dan form menampilkan `"Foto terlampir, 3 KB"`.
+
+![P8 Bagian 3 Dialog Izin Kamera](screenshots/p8-bagian3-dialog-izin.png)
+![P8 Bagian 3 Ditolak Buka Pengaturan](screenshots/p8-bagian3-ditolak-buka-pengaturan.png)
+![P8 Bagian 3 Terkirim Tanpa Foto](screenshots/p8-bagian3-terkirim-tanpa-foto.png)
+![P8 Bagian 3 Foto Terlampir](screenshots/p8-bagian3-foto-terlampir.png)
+![P8 Desktop LaporKampus](screenshots/p8-desktop-laporkampus.png)
+
+### Bagian 4: Hands-on P8 & Persiapan Pertemuan 9
+
+- **Hands-on Pertemuan 8** ([P8 - Platform Specific Features - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P8%20-%20Platform%20Specific%20Features%20-%20Hands-on)): menyelesaikan Latihan 1 (`vibrate()` Android vs no-op Desktop), Latihan 2 (`hasCameraPermission()` + `TombolFoto` + `Buka Pengaturan` + rekaman 3 jalur izin), serta Latihan 3 (`Koin` DI) pada Android (`API 35`) dan Desktop JVM.
+- **Catatan Persiapan Pertemuan 9 (Google AI Studio)**: menyiapkan akun Google di [aistudio.google.com](https://aistudio.google.com) dan memastikan API key Gemini **tidak pernah** di-commit ke repository (gunakan konfigurasi lokal/variabel lingkungan seperti `local.properties` atau `System.getenv`), untuk fitur saran kategori & urgensi di tab `Asisten` tanpa mengambil alih keputusan pelapor.
+
+
 
 
 
