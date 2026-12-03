@@ -15,6 +15,22 @@ import androidx.compose.ui.unit.sp
 import id.ac.itera.laporkampus.data.PenyimpananLaporan
 import id.ac.itera.laporkampus.model.Laporan
 
+/** Menampilkan daftar lengkap dari [semua] beserta aksi navigasi detail dan form. */
+@Composable
+fun LayarDaftar(
+    semua: List<Laporan>,
+    bukaDetail: (Int) -> Unit,
+    bukaForm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LayarUtama(
+        semua = semua,
+        onPilih = { bukaDetail(it.id) },
+        onBuatLaporan = bukaForm,
+        modifier = modifier,
+    )
+}
+
 /** Menampilkan daftar lengkap dari [PenyimpananLaporan] beserta aksi navigasi detail dan form. */
 @Composable
 fun LayarDaftar(
@@ -23,10 +39,10 @@ fun LayarDaftar(
     modifier: Modifier = Modifier,
 ) {
     val daftar by PenyimpananLaporan.daftar.collectAsState()
-    LayarUtama(
+    LayarDaftar(
         semua = daftar,
-        onPilih = { bukaDetail(it.id) },
-        onBuatLaporan = bukaForm,
+        bukaDetail = bukaDetail,
+        bukaForm = bukaForm,
         modifier = modifier,
     )
 }

@@ -2,7 +2,11 @@ package id.ac.itera.laporkampus.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import id.ac.itera.laporkampus.data.PenyimpananLaporan
+import id.ac.itera.laporkampus.data.Sumber
+import id.ac.itera.laporkampus.data.SumberPenyimpananLokal
+import id.ac.itera.laporkampus.data.pesanUntuk
+import id.ac.itera.laporkampus.model.Laporan
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,9 +15,18 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** ViewModel penampung state FormLaporan agar tetap bertahan saat rotasi dan mengatur aksi kirim. */
+/** Mengonversi state form saat ini menjadi model [Laporan] baru dengan id awal 0. */
+fun FormLaporanUiState.keLaporan() = Laporan(
+    id = 0,
+    judul = judul.trim(),
+    lokasi = lokasi.trim(),
+    fotoUrl = null,
+)
+
+/** ViewModel penampung state FormLaporan agar tetap bertahan saat rotasi dan mengirim ke [sumber]. */
 class FormLaporanViewModel(
-    private val delayKirimMs: Long = 800L,
+    private val sumber: Sumber<Laporan> = SumberPenyimpananLokal,
+    private val delayKirimMs: Long = 0L,
     private val scopeOverride: CoroutineScope? = null,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(FormLaporanUiState())
@@ -36,16 +49,19 @@ class FormLaporanViewModel(
     }
 
     fun kirim() {
-        if (!_uiState.value.bisaKirim) return
-        val judulBersih = _uiState.value.judul.trim()
-        val lokasiBersih = _uiState.value.lokasi.trim()
+        val s = _uiState.value
+        if (!s.bisaKirim) return
         (scopeOverride ?: viewModelScope).launch {
-            _uiState.update { it.copy(sedangMengirim = true) }
+            _uiState.value = s.copy(sedangMengirim = true, pesan = null)
             if (delayKirimMs > 0) delay(delayKirimMs)
-            val baru = PenyimpananLaporan.tambah(judulBersih, lokasiBersih)
-            _uiState.value = FormLaporanUiState(
-                pesan = "Laporan terkirim (#${baru.id}: ${baru.judul})",
-            )
+            _uiState.value = try {
+                sumber.kirim(s.keLaporan())
+                FormLaporanUiState(pesan = "Laporan terkirim")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                s.copy(pesan = pesanUntuk(e))
+            }
         }
     }
 }

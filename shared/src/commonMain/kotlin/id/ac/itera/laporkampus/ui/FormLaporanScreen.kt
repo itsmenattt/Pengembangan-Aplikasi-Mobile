@@ -28,7 +28,7 @@ fun FormLaporanScreen(
     val state by vm.uiState.collectAsState()
 
     LaunchedEffect(state.pesan) {
-        if (state.pesan != null) {
+        if (state.pesan == "Laporan terkirim") {
             selesai()
         }
     }
@@ -80,7 +80,11 @@ fun FormLaporanScreen(
                 Text(
                     text = pesan,
                     modifier = Modifier.padding(12.dp),
-                    color = MaterialTheme.colorScheme.primary,
+                    color = if (pesan == "Laporan terkirim") {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
                 )
             }
         }
