@@ -262,4 +262,12 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 4. **Cabang `3xx` pada `artiStatus(kode)`** ([StatusHttp.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/StatusHttp.kt), [StatusHttpTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/data/StatusHttpTest.kt)):
    * Menambahkan `3 -> "dialihkan"` di `when (kode / 100)`. Hasil uji JVM mencetak `200: berhasil`, `201: berhasil`, `301: dialihkan` (*Moved Permanently* / alamat sumber daya dipindahkan permanen), `404: permintaan kita keliru`, `503: server bermasalah`, `999: lainnya`.
 
+### Bagian 2: JSON, DTO, dan Ktor Client
+
+1. **DTO Entitas & Payload** ([LaporanDto.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/LaporanDto.kt)): `LaporanDto` dan `LaporanBaruDto` bertanda `@Serializable`, memakai `@SerialName("title")` untuk `judul` dan `@SerialName("body")` untuk `lokasi` agar cocok langsung dengan JSONPlaceholder `/posts`, dengan `petugas: String? = null` dan `catatan: String? = null`.
+2. **Dependency Ktor & Izin Internet** ([libs.versions.toml](gradle/libs.versions.toml), [shared/build.gradle.kts](shared/build.gradle.kts), [AndroidManifest.xml](androidApp/src/main/AndroidManifest.xml)): memasang Ktor `3.0.3` (`ktor-client-core`, `ktor-client-content-negotiation`, `ktor-serialization-kotlinx-json` di `commonMain`), engine platform (`ktor-client-okhttp` di `androidMain`, `ktor-client-darwin` di `iosMain`, `ktor-client-cio` di `jvmMain`), serta `<uses-permission android:name="android.permission.INTERNET" />` di luar tag `<application>`.
+3. **`buatClient()` dan `LaporanApi`** ([Jaringan.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/Jaringan.kt), [LaporanApi.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/LaporanApi.kt)): mengonfigurasi satu `HttpClient` dengan `ContentNegotiation` (`ignoreUnknownKeys = true`), `HttpTimeout` (`10_000` ms), dan `expectSuccess = true`, serta `BASE_URL = "https://jsonplaceholder.typicode.com"` untuk `semua()`, `ambil(id)`, dan `kirim(baru)`.
+4. **Uji Mematikan `ignoreUnknownKeys`** ([LaporanApiTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/data/LaporanApiTest.kt)): ketika `ignoreUnknownKeys = false` menghadapi kunci tambahan `"userId"` pada JSON server, Ktor gagal melempar `io.ktor.serialization.JsonConvertException: Illegal input: Encountered an unknown key 'userId' at offset 11 at path: $[0]`.
+
+
 
