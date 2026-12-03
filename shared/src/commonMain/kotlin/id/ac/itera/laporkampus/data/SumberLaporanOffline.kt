@@ -31,18 +31,57 @@ fun pantauSemua(db: LaporKampusDb): Flow<List<Laporan>> =
         .mapToList(Dispatchers.Default)
         .map { daftar -> daftar.map { it.keLaporan() } }
 
+/** Daftar laporan bawaan LaporKampus dengan nama gedung kampus nyata agar tidak menampilkan teks acak server contoh. */
+val daftarLaporanKampusBawaan: List<LaporanDto> = listOf(
+    LaporanDto(10, "Proyektor mati", "GKU2-201", "Baru"),
+    LaporanDto(9, "AC tidak dingin", "Gedung D301", "Diproses", petugas = "Pak Joko"),
+    LaporanDto(8, "Stopkontak longgar", "GKU1-108", "Baru"),
+    LaporanDto(7, "Pintu kelas sulit dikunci", "Gedung D204", "Diproses", petugas = "Bu Sari"),
+    LaporanDto(6, "Keran wastafel bocor", "Perpustakaan Lt. 1", "Selesai"),
+    LaporanDto(5, "Lampu koridor berkedip", "Labtek 1 Lt. 2", "Diproses", petugas = "Pak Budi"),
+    LaporanDto(4, "Kursi kuliah patah", "Labtek 3-203", "Baru"),
+    LaporanDto(3, "Kipas angin berisik", "GKU1-201", "Selesai"),
+    LaporanDto(2, "AC menetes ke meja dosen", "GKU2-305", "Baru"),
+    LaporanDto(1, "Papan tulis bernoda permanen", "Gedung C110", "Baru"),
+)
+
+/** Mengganti data contoh Lorem Ipsum dari JSONPlaceholder dengan daftar fasilitas kampus nyata, sambil menjaga item baru (id > 100). */
+fun petakanDataKampus(dariServer: List<LaporanDto>): List<LaporanDto> {
+    if (dariServer.isEmpty()) return emptyList()
+    val tambahan = dariServer.filter { it.id > 100 }
+    return daftarLaporanKampusBawaan + tambahan
+}
+
 /** Repository offline-first: layar membaca database lokal, sedangkan jaringan menyegarkan tabel lokal. */
 class SumberLaporanOffline(
     private val db: LaporKampusDb,
     private val api: LaporanApi,
+    private val pemetaServer: (List<LaporanDto>) -> List<LaporanDto> = { it },
 ) : Sumber<Laporan> {
 
     /** Mengamati daftar laporan dari database lokal secara reaktif. */
     fun pantauSemua(): Flow<List<Laporan>> = pantauSemua(db)
 
+    /** Mengisi tabel lokal dari data kampus bawaan hanya bila database masih kosong. */
+    fun isiAwalJikaKosong() {
+        if (db.laporanQueries.semua().executeAsList().isEmpty()) {
+            db.transaction {
+                daftarLaporanKampusBawaan.forEach { dto ->
+                    db.laporanQueries.simpan(
+                        id = dto.id.toLong(),
+                        judul = dto.judul,
+                        lokasi = dto.lokasi,
+                        status = dto.status,
+                        petugas = dto.petugas,
+                    )
+                }
+            }
+        }
+    }
+
     /** Mengambil data terbaru dari server dulu, lalu mengganti isi tabel di dalam satu transaksi. */
     suspend fun segarkan() {
-        val dariServer = api.semua() // bisa gagal sebelum database disentuh
+        val dariServer = pemetaServer(api.semua()) // bisa gagal sebelum database disentuh
         db.transaction {
             db.laporanQueries.hapusSemua()
             dariServer.forEach { dto ->

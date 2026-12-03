@@ -21,8 +21,9 @@ class MainActivity : ComponentActivity() {
         val driverFactory = DriverFactory(applicationContext)
         val pemberitahu = PemberitahuAndroid(applicationContext)
         val penyediaLokasi = PenyediaLokasiAndroid(applicationContext)
+        val geminiApiKey = BuildConfig.GEMINI_API_KEY
         setContent {
-            App(driverFactory, pemberitahu, penyediaLokasi)
+            App(driverFactory, pemberitahu, penyediaLokasi, geminiApiKey)
         }
     }
 }

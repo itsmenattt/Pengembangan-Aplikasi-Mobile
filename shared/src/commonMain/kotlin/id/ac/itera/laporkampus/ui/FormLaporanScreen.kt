@@ -1,12 +1,15 @@
 package id.ac.itera.laporkampus.ui
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -17,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import id.ac.itera.laporkampus.ai.KATEGORI
+import id.ac.itera.laporkampus.ai.URGENSI
 import id.ac.itera.laporkampus.platform.KolomFotoBukti
 import id.ac.itera.laporkampus.platform.rememberMintaIzinNotifikasi
 
@@ -41,7 +46,7 @@ fun FormLaporanScreen(
         modifier = modifier.fillMaxWidth().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Form Laporan (MVVM)", style = MaterialTheme.typography.titleMedium)
+        Text("Laporan baru", style = MaterialTheme.typography.titleMedium)
         KolomTeks(
             nilai = state.judul,
             onUbah = vm::ubahJudul,
@@ -50,10 +55,44 @@ fun FormLaporanScreen(
             batasKarakter = 40,
         )
         KolomTeks(
+            nilai = state.kategori,
+            onUbah = vm::ubahKategori,
+            label = "Kategori",
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            KATEGORI.forEach { pilihan ->
+                FilterChip(
+                    selected = state.kategori == pilihan,
+                    onClick = { vm.ubahKategori(pilihan) },
+                    label = { Text(pilihan) },
+                )
+            }
+        }
+        KolomTeks(
             nilai = state.lokasi,
             onUbah = vm::ubahLokasi,
             label = "Lokasi",
         )
+        KolomTeks(
+            nilai = state.urgensi,
+            onUbah = vm::ubahUrgensi,
+            label = "Urgensi",
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            URGENSI.forEach { pilihan ->
+                FilterChip(
+                    selected = state.urgensi == pilihan,
+                    onClick = { vm.ubahUrgensi(pilihan) },
+                    label = { Text(pilihan) },
+                )
+            }
+        }
         KolomTeks(
             nilai = state.deskripsi,
             onUbah = vm::ubahDeskripsi,

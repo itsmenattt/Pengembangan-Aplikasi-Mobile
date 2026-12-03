@@ -10,10 +10,11 @@ fun main() = application {
     val driverFactory = DriverFactory()
     val pemberitahu = PemberitahuDesktop()
     val penyediaLokasi = PenyediaLokasiDesktop()
+    val geminiApiKey = System.getenv("GEMINI_API_KEY").orEmpty()
     Window(
         onCloseRequest = ::exitApplication,
         title = "LaporKampus",
     ) {
-        App(driverFactory, pemberitahu, penyediaLokasi)
+        App(driverFactory, pemberitahu, penyediaLokasi, geminiApiKey)
     }
 }

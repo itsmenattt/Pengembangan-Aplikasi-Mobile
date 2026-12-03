@@ -70,8 +70,16 @@ class FormLaporanViewModel(
         _uiState.update { it.copy(judul = teks.take(40), pesan = null) }
     }
 
+    fun ubahKategori(teks: String) {
+        _uiState.update { it.copy(kategori = teks, pesan = null) }
+    }
+
     fun ubahLokasi(teks: String) {
         _uiState.update { it.copy(lokasi = teks, pesan = null) }
+    }
+
+    fun ubahUrgensi(teks: String) {
+        _uiState.update { it.copy(urgensi = teks, pesan = null) }
     }
 
     fun ubahDeskripsi(teks: String) {
