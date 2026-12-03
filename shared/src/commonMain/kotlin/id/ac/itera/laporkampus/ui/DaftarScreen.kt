@@ -15,13 +15,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import org.koin.compose.viewmodel.koinViewModel
 
 /** Layar daftar offline-first yang menampilkan daftar lokal beserta pesan kecil bila jaringan gagal. */
 @Composable
 fun DaftarScreen(
-    vm: DaftarViewModel,
     bukaDetail: (Int) -> Unit,
     bukaForm: () -> Unit,
+    vm: DaftarViewModel = koinViewModel(),
     modifier: Modifier = Modifier,
 ) {
     val laporan by vm.laporan.collectAsState()

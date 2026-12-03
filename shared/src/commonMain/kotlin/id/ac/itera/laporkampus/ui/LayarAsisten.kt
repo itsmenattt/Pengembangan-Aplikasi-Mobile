@@ -23,10 +23,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import id.ac.itera.laporkampus.ai.AsistenPalsu
 import id.ac.itera.laporkampus.ai.SaranLaporan
+import org.koin.compose.viewmodel.koinViewModel
 
 /**
  * Layar tab Asisten dengan empat keadaan ([AsistenUiState.Kosong], [AsistenUiState.Memuat],
@@ -34,7 +34,7 @@ import id.ac.itera.laporkampus.ai.SaranLaporan
  */
 @Composable
 fun LayarAsisten(
-    vm: AsistenViewModel = viewModel { AsistenViewModel(AsistenPalsu()) },
+    vm: AsistenViewModel = koinViewModel(),
     onPakaiSaran: (saran: SaranLaporan, deskripsi: String) -> Unit = { _, _ -> },
     bukaFormManual: (deskripsi: String) -> Unit = {},
     bukaDetail: (Int) -> Unit = {},
@@ -61,11 +61,13 @@ fun LayarAsisten(
             onUbah = { deskripsi = it },
             label = "Deskripsi kerusakan",
             satuBaris = false,
+            modifier = Modifier.testTag("inputDeskripsiAsisten"),
         )
         if (state !is AsistenUiState.Memuat) {
             Button(
                 onClick = { vm.minta(deskripsi) },
                 enabled = deskripsi.isNotBlank(),
+                modifier = Modifier.testTag("tombolMintaSaran"),
             ) {
                 Text("Minta saran")
             }
@@ -77,6 +79,7 @@ fun LayarAsisten(
                     text = "Tulis deskripsi kerusakan fasilitas, lalu ketuk Minta saran.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("statusKosongAsisten"),
                 )
             }
 
@@ -95,11 +98,12 @@ fun LayarAsisten(
                     saran = s.isi,
                     onPakai = { onPakaiSaran(s.isi, deskripsi) },
                     onAbaikan = vm::abaikan,
+                    modifier = Modifier.testTag("kartuSaranAi"),
                 )
             }
 
             is AsistenUiState.Gagal -> {
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(modifier = Modifier.fillMaxWidth().testTag("kartuGagalAsisten")) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -108,6 +112,7 @@ fun LayarAsisten(
                             text = s.pesan,
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("pesanGagalAsisten"),
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { vm.minta(deskripsi) }) {

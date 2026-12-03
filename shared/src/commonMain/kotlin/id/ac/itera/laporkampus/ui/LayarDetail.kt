@@ -19,16 +19,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.itera.laporkampus.model.StatusLaporan
 import id.ac.itera.laporkampus.model.label
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
-/** Layar detail laporan reaktif yang menampilkan tiga keadaan: Memuat, TidakDitemukan, dan Ada. */
 @Composable
 fun LayarDetail(
     id: Int,
     kembali: () -> Unit,
-    vm: DetailViewModel = viewModel(key = "detail_$id") { DetailViewModel(id) },
+    vm: DetailViewModel = koinViewModel(key = "detail_$id") { parametersOf(id) },
     modifier: Modifier = Modifier,
 ) {
     val state by vm.uiState.collectAsState()

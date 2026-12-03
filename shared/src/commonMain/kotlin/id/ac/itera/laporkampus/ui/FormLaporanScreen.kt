@@ -18,22 +18,42 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import id.ac.itera.laporkampus.ai.KATEGORI
 import id.ac.itera.laporkampus.ai.URGENSI
+import id.ac.itera.laporkampus.nav.RuteForm
 import id.ac.itera.laporkampus.platform.KolomFotoBukti
 import id.ac.itera.laporkampus.platform.rememberMintaIzinNotifikasi
+import org.koin.compose.viewmodel.koinViewModel
 
 /** Layar form berbasis MVVM yang mengamati [FormLaporanViewModel] dan memakai ulang [KolomTeks]. */
 @Composable
 fun FormLaporanScreen(
-    vm: FormLaporanViewModel = viewModel { FormLaporanViewModel() },
+    vm: FormLaporanViewModel = koinViewModel(),
     selesai: () -> Unit = {},
+    prefill: RuteForm? = null,
     modifier: Modifier = Modifier,
 ) {
     val state by vm.uiState.collectAsState()
     val mintaIzinNotifikasi = rememberMintaIzinNotifikasi()
+
+    LaunchedEffect(prefill) {
+        if (prefill != null && (
+                prefill.kategori.isNotBlank() ||
+                    prefill.lokasi.isNotBlank() ||
+                    prefill.urgensi.isNotBlank() ||
+                    prefill.deskripsi.isNotBlank()
+                )
+        ) {
+            vm.terapkanSaran(
+                kategori = prefill.kategori,
+                lokasi = prefill.lokasi,
+                urgensi = prefill.urgensi,
+                deskripsi = prefill.deskripsi,
+            )
+        }
+    }
 
     LaunchedEffect(state.pesan) {
         if (state.pesan == "Laporan terkirim") {
@@ -53,6 +73,7 @@ fun FormLaporanScreen(
             label = "Judul",
             pesanGalat = state.galatJudul,
             batasKarakter = 40,
+            modifier = Modifier.testTag("inputJudul"),
         )
         KolomTeks(
             nilai = state.kategori,
@@ -75,6 +96,7 @@ fun FormLaporanScreen(
             nilai = state.lokasi,
             onUbah = vm::ubahLokasi,
             label = "Lokasi",
+            modifier = Modifier.testTag("inputLokasi"),
         )
         KolomTeks(
             nilai = state.urgensi,
@@ -98,6 +120,7 @@ fun FormLaporanScreen(
             onUbah = vm::ubahDeskripsi,
             label = "Deskripsi",
             satuBaris = false,
+            modifier = Modifier.testTag("inputDeskripsi"),
         )
         KolomFotoBukti(
             foto = state.foto,
@@ -111,20 +134,20 @@ fun FormLaporanScreen(
             OutlinedButton(
                 onClick = vm::kosongkan,
                 enabled = !state.sedangMengirim,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("tombolKosongkan"),
             ) {
                 Text("Kosongkan")
             }
             Button(
                 onClick = vm::kirim,
                 enabled = state.bisaKirim,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("tombolKirim"),
             ) {
                 Text(if (state.sedangMengirim) "Mengirim..." else "Kirim")
             }
         }
         state.pesan?.let { pesan ->
-            Card(modifier = Modifier.fillMaxWidth()) {
+            Card(modifier = Modifier.fillMaxWidth().testTag("pesanForm")) {
                 Text(
                     text = pesan,
                     modifier = Modifier.padding(12.dp),

@@ -18,7 +18,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.NavHost
@@ -26,16 +25,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import id.ac.itera.laporkampus.ai.AsistenGemini
-import id.ac.itera.laporkampus.ai.AsistenLaporan
-import id.ac.itera.laporkampus.ai.AsistenPalsu
-import id.ac.itera.laporkampus.ai.buatClientGemini
 import id.ac.itera.laporkampus.data.DriverFactory
-import id.ac.itera.laporkampus.data.LaporanApi
-import id.ac.itera.laporkampus.data.SumberLaporanOffline
-import id.ac.itera.laporkampus.data.buatClient
-import id.ac.itera.laporkampus.data.petakanDataKampus
-import id.ac.itera.laporkampus.db.LaporKampusDb
+import id.ac.itera.laporkampus.di.dataModule
+import id.ac.itera.laporkampus.di.modulPlatform
+import id.ac.itera.laporkampus.di.uiModule
 import id.ac.itera.laporkampus.nav.RuteAsisten
 import id.ac.itera.laporkampus.nav.RuteBeranda
 import id.ac.itera.laporkampus.nav.RuteDetail
@@ -47,47 +40,36 @@ import id.ac.itera.laporkampus.platform.Pemberitahu
 import id.ac.itera.laporkampus.platform.PemberitahuPalsu
 import id.ac.itera.laporkampus.platform.PenyediaLokasi
 import id.ac.itera.laporkampus.platform.PenyediaLokasiPalsu
-import id.ac.itera.laporkampus.ui.AsistenViewModel
 import id.ac.itera.laporkampus.ui.DaftarScreen
-import id.ac.itera.laporkampus.ui.DaftarViewModel
-import id.ac.itera.laporkampus.ui.DetailViewModel
 import id.ac.itera.laporkampus.ui.FormLaporanScreen
-import id.ac.itera.laporkampus.ui.FormLaporanViewModel
 import id.ac.itera.laporkampus.ui.LayarAsisten
 import id.ac.itera.laporkampus.ui.LayarDetail
 import id.ac.itera.laporkampus.ui.SapaanPelapor
+import org.koin.compose.KoinApplication
 
-/** Titik masuk utama LaporKampus dengan NavHost lima rute, SQLDelight offline-first, platform, dan Asisten AI. */
+/** Titik masuk utama LaporKampus dengan KoinApplication, NavHost lima rute, dan koinViewModel() per layar. */
 @Composable
 fun App(
     driverFactory: DriverFactory,
     pemberitahu: Pemberitahu = PemberitahuPalsu(),
     penyediaLokasi: PenyediaLokasi = PenyediaLokasiPalsu(),
     geminiApiKey: String = "",
-) = MaterialTheme {
-    val db = remember { LaporKampusDb(driverFactory.createDriver()) }
-    val sumber = remember {
-        SumberLaporanOffline(
-            db = db,
-            api = LaporanApi(buatClient()),
-            pemetaServer = ::petakanDataKampus,
-        ).also { it.isiAwalJikaKosong() }
+) {
+    val platformModule = remember(driverFactory, pemberitahu, penyediaLokasi, geminiApiKey) {
+        modulPlatform(driverFactory, pemberitahu, penyediaLokasi, geminiApiKey)
     }
-    // sebelumnya (P6): SumberLaporanJaringan(LaporanApi(buatClient()))
-    // Satu baris untuk beralih antara AsistenPalsu(), AsistenGemini(), dan AsistenGagal():
-    val asisten: AsistenLaporan = remember(geminiApiKey) {
-        if (geminiApiKey.isNotBlank()) {
-            AsistenGemini(buatClientGemini(), geminiApiKey)
-        } else {
-            AsistenPalsu()
+    KoinApplication(application = {
+        modules(platformModule, dataModule, uiModule)
+    }) {
+        MaterialTheme {
+            LaporKampusApp()
         }
     }
-    val formVm = viewModel {
-        FormLaporanViewModel(sumber, db.drafQueries, penyediaLokasi = penyediaLokasi)
-    }
-    val asistenVm = viewModel(key = geminiApiKey) {
-        AsistenViewModel(asisten)
-    }
+}
+
+/** Kerangka navigasi lima rute LaporKampus; seluruh ViewModel disuntikkan Koin lewat [koinViewModel]. */
+@Composable
+fun LaporKampusApp() {
     val nav = rememberNavController()
     val backStackEntry by nav.currentBackStackEntryAsState()
     val tujuan = backStackEntry?.destination
@@ -120,25 +102,20 @@ fun App(
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             composable<RuteBeranda> {
-                val vm = viewModel { DaftarViewModel(sumber) }
                 DaftarScreen(
-                    vm = vm,
                     bukaDetail = { id -> nav.navigate(RuteDetail(id)) },
-                    bukaForm = { nav.navigate(RuteForm) },
+                    bukaForm = { nav.navigate(RuteForm()) },
                 )
             }
             composable<RuteDetail> { entry ->
                 val args = entry.toRoute<RuteDetail>()
-                val vm = viewModel(key = "detail_${args.id}") {
-                    DetailViewModel(args.id, sumber, pemberitahu)
-                }
                 LayarDetail(
                     id = args.id,
                     kembali = { nav.popBackStack() },
-                    vm = vm,
                 )
             }
-            composable<RuteForm> {
+            composable<RuteForm> { entry ->
+                val args = entry.toRoute<RuteForm>()
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -150,30 +127,25 @@ fun App(
                         Text("Kembali ke Daftar")
                     }
                     FormLaporanScreen(
-                        vm = formVm,
                         selesai = { nav.popBackStack() },
+                        prefill = args,
                     )
                 }
             }
             composable<RuteAsisten> {
                 LayarAsisten(
-                    vm = asistenVm,
                     onPakaiSaran = { saran, deskripsi ->
-                        formVm.ubahKategori(saran.kategori)
-                        if (saran.gedung != "Tidak disebut") {
-                            formVm.ubahLokasi(saran.gedung)
-                        }
-                        formVm.ubahUrgensi(saran.urgensi)
-                        if (formVm.uiState.value.deskripsi.isBlank() && deskripsi.isNotBlank()) {
-                            formVm.ubahDeskripsi(deskripsi)
-                        }
-                        nav.navigate(RuteForm)
+                        nav.navigate(
+                            RuteForm(
+                                kategori = saran.kategori,
+                                lokasi = if (saran.gedung != "Tidak disebut") saran.gedung else "",
+                                urgensi = saran.urgensi,
+                                deskripsi = deskripsi,
+                            )
+                        )
                     },
                     bukaFormManual = { deskripsi ->
-                        if (formVm.uiState.value.deskripsi.isBlank() && deskripsi.isNotBlank()) {
-                            formVm.ubahDeskripsi(deskripsi)
-                        }
-                        nav.navigate(RuteForm)
+                        nav.navigate(RuteForm(deskripsi = deskripsi))
                     },
                     bukaDetail = { id -> nav.navigate(RuteDetail(id)) },
                 )

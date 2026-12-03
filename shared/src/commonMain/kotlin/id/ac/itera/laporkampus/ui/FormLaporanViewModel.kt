@@ -86,6 +86,24 @@ class FormLaporanViewModel(
         _uiState.update { it.copy(deskripsi = teks, pesan = null) }
     }
 
+    /** Mengisi bidang form dari saran Asisten AI tanpa langsung mengirim laporan. */
+    fun terapkanSaran(
+        kategori: String = "",
+        lokasi: String = "",
+        urgensi: String = "",
+        deskripsi: String = "",
+    ) {
+        _uiState.update { s ->
+            s.copy(
+                kategori = kategori.ifBlank { s.kategori },
+                lokasi = lokasi.ifBlank { s.lokasi },
+                urgensi = urgensi.ifBlank { s.urgensi },
+                deskripsi = if (s.deskripsi.isBlank() && deskripsi.isNotBlank()) deskripsi else s.deskripsi,
+                pesan = null,
+            )
+        }
+    }
+
     /** Menyimpan foto bukti JPEG dari kamera/berkas platform ke state form. */
     fun lampirkanFoto(data: ByteArray?) {
         if (data != null) _uiState.update { it.copy(foto = data) }
