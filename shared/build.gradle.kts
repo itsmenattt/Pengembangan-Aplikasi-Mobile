@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.kover)
     alias(libs.plugins.sqlDelight)
 }
 
@@ -65,6 +66,9 @@ kotlin {
             implementation(libs.ktor.client.content.negotiation)
             implementation(libs.ktor.serialization.kotlinx.json)
             implementation(libs.sqldelight.coroutines)
+            implementation(libs.koin.core)
+            implementation(libs.koin.compose)
+            implementation(libs.koin.compose.viewmodel)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -76,10 +80,14 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.koin.test)
+            implementation(libs.compose.uiTest)
             implementation(libs.ktor.client.mock)
         }
         jvmTest.dependencies {
             implementation(libs.sqldelight.sqlite.driver)
+            implementation(compose.desktop.currentOs)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.androidx.testRunner)
@@ -95,6 +103,29 @@ sqldelight {
     databases {
         create("LaporKampusDb") {
             packageName.set("id.ac.itera.laporkampus.db")
+        }
+    }
+}
+
+kover {
+    reports {
+        filters {
+            excludes {
+                packages(
+                    "laporkampus.shared.generated.resources",
+                    "id.ac.itera.laporkampus.latihan",
+                )
+                classes(
+                    "*ComposableSingletons*",
+                    "id.ac.itera.laporkampus.Greeting*",
+                    "id.ac.itera.laporkampus.ui.Bagian*",
+                    "id.ac.itera.laporkampus.ui.ContohKomponenKt*",
+                    "id.ac.itera.laporkampus.ui.FormLaporanKt*",
+                    "id.ac.itera.laporkampus.ui.KolomFotoBuktiKt*",
+                    "id.ac.itera.laporkampus.ui.BukaPengaturanKt*",
+                    "id.ac.itera.laporkampus.ui.TombolFotoKt*",
+                )
+            }
         }
     }
 }
