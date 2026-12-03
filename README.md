@@ -287,5 +287,55 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 - **Hands-on Pertemuan 6** ([P6 - Networking REST API - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P6%20-%20Networking%20REST%20API%20-%20Hands-on)): menyelesaikan Latihan 1–3, mengubah `UiState` menjadi `sealed interface UiState`, memetakan galat via `pesanUntuk`, dan menguji keadaan `Error` dengan mode pesawat di emulator Android.
 - **Catatan Checkpoint Kelompok & Masalah Pertemuan 7**: repository kelompok (`Pam-tema15-kelompok-belajar`) dikerjakan bersama per kelompok; sementara masalah utama menuju Pertemuan 7 (data hilang saat offline dibuka ulang karena belum ada penyimpanan persisten lokal) akan diselesaikan melalui cache/database lokal.
 
+## Tugas Pertemuan 7
+
+### Bagian 1: Menyimpan Data di Perangkat
+
+1. **Demo Masalah Sebelum Penyimpanan Lokal** (`p7-bagian1-draf-hilang.png`): saat mengetik `"Pintu macet"` dan `"GKU 2 R305"` pada `FormLaporan`, lalu menutup paksa aplikasi (`am force-stop`) dan membuka ulang, isi form langsung kosong kembali (`0/40 karakter`). Demikian pula daftar laporan sebelumnya langsung gagal dimuat ketika mode pesawat aktif saat startup.
+2. **Pemetaan Tempat Penyimpanan Data (Tema Kelompok Belajar — Team 15)**:
+   * Preferensi tema/filter mata kuliah & status pembukaan aplikasi -> **Preferensi** (`DataStore Preferences`).
+   * Daftar sesi belajar (`SesiBelajar`: `id`, `judul`, `mataKuliah`, `waktuMulai`, `tautanMeeting`, `status`) -> **Database** (`SQLDelight`).
+   * Draf formulir tambah/ubah sesi belajar (`FormSesiUiState`) -> **Database** (`SQLDelight` tabel `Draf`).
+   * Data referensi `MataKuliah` (`kode`, `nama`, `sks`) & daftar `Anggota` -> **Database** (`SQLDelight`).
+   * Berkas materi belajar / lampiran PDF atau foto catatan -> **Berkas (`File`)**, sementara alamat/path berkasnya dicatat di database.
+3. **Konfigurasi SQLDelight 2.4.1** ([libs.versions.toml](gradle/libs.versions.toml), [shared/build.gradle.kts](shared/build.gradle.kts)): mendaftarkan plugin `app.cash.sqldelight` dengan database `LaporKampusDb` pada package `id.ac.itera.laporkampus.db` beserta driver `android-driver`, `native-driver`, `sqlite-driver`, dan `coroutines-extensions`, lalu memverifikasi task `:shared:generateCommonMainLaporKampusDbInterface` (`BUILD SUCCESSFUL`).
+4. **Catatan DataStore KMP per Platform**: DataStore memakai `PreferenceDataStoreFactory.createWithPath(...)` dengan `okio.Path`; di **Android** memakai `context.filesDir.resolve("<nama>.preferences_pb").absolutePath`, di **iOS** memakai `NSFileManager.defaultManager.URLForDirectory(NSDocumentDirectory, ...)` / `documentDirectory`, dan di **Desktop JVM** memakai direktori data aplikasi lokal seperti `File(System.getProperty("user.home"), ...)` atau `System.getProperty("java.io.tmpdir")` dalam `expect`/`actual` path provider yang diteruskan ke singleton `DataStore<Preferences>`.
+
+### Bagian 2: SQLDelight: Dari SQL menjadi Kotlin
+
+1. **Skema dan Query `Laporan.sq`** ([Laporan.sq](shared/src/commonMain/sqldelight/id/ac/itera/laporkampus/db/Laporan.sq)): mendefinisikan tabel `LaporanEntity` (`id INTEGER PRIMARY KEY`, `judul`, `lokasi`, `status`, `petugas`) serta empat query: `semua`, `byId`, `simpan` (`INSERT OR REPLACE`), dan `hapusSemua`.
+2. **Pemeriksaan Kelas Buatan SQLDelight** (`shared/build/generated/sqldelight/code/LaporKampusDb/commonMain/id/ac/itera/laporkampus/db/`):
+   * `id: Long` (`INTEGER PRIMARY KEY`)
+   * `judul: String` (`TEXT NOT NULL`)
+   * `lokasi: String` (`TEXT NOT NULL`)
+   * `status: String` (`TEXT NOT NULL`)
+   * `petugas: String?` (`TEXT`, nullable karena tanpa `NOT NULL`)
+   * Query `semua(): Query<LaporanEntity>`, `byId(id: Long): Query<LaporanEntity>`, `simpan(id: Long?, judul: String, lokasi: String, status: String, petugas: String?): QueryResult<Long>`, dan `hapusSemua()`.
+3. **`DriverFactory` Multiplatform** ([DriverFactory.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/DriverFactory.kt), [DriverFactory.android.kt](shared/src/androidMain/kotlin/id/ac/itera/laporkampus/data/DriverFactory.android.kt), [DriverFactory.ios.kt](shared/src/iosMain/kotlin/id/ac/itera/laporkampus/data/DriverFactory.ios.kt), [DriverFactory.jvm.kt](shared/src/jvmMain/kotlin/id/ac/itera/laporkampus/data/DriverFactory.jvm.kt)): memakai `AndroidSqliteDriver` di Android, `NativeSqliteDriver` di iOS, dan `JdbcSqliteDriver("jdbc:sqlite:laporkampus.db", Properties(), LaporKampusDb.Schema)` berbasis berkas di Desktop JVM.
+4. **Uji `simpan` Dua Kali & `executeAsList()`** ([LaporanDatabaseJvmTest.kt](shared/src/jvmTest/kotlin/id/ac/itera/laporkampus/data/LaporanDatabaseJvmTest.kt)): memanggil `simpan` untuk `id=7` dan `id=8`, lalu memperbarui `id=7` dengan `petugas = "Pak Joko"`:
+   ```text
+   SEMUA_JUDUL: [Kursi patah, AC mati]
+   PETUGAS_ID_7: Pak Joko
+   DETAIL_ID_8: LaporanEntity(id=7, judul=AC mati, lokasi=GKU 1 R201, status=Diproses, petugas=Pak Joko) -> null?=null
+   ```
+
+### Bagian 3: Offline-first dan Draf Otomatis
+
+1. **`SumberLaporanOffline`** ([SumberLaporanOffline.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/SumberLaporanOffline.kt), [DaftarViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DaftarViewModel.kt), [DaftarScreen.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/DaftarScreen.kt)): `pantauSemua()` membaca `db.laporanQueries.semua().asFlow().mapToList(...)` dan UI menampilkan data lokal segera saat layar dibuka; `segarkan()` menyinkronkan ke server dan memperbarui DB di dalam `db.transaction`. Saat gagal terhubung, daftar terakhir tetap tampil disertai banner `"Offline. Menampilkan data terakhir."` + tombol `"Coba lagi"`.
+2. **Uji Mode Pesawat (Tutup & Buka Ulang)** (`p7-bagian3-daftar-offline.png`): setelah sinkronisasi awal saat online (`laporkampus.db`), mode pesawat diaktifkan dan aplikasi dihentikan paksa lalu dibuka kembali; daftar laporan terakhir tetap tampil utuh beserta banner `"Offline. Menampilkan data terakhir."`, lalu banner hilang kembali setelah internet dinyalakan dan tombol `"Coba lagi"` ditekan.
+3. **Tabel `Draf` & Simpan Otomatis di Form** ([Draf.sq](shared/src/commonMain/sqldelight/id/ac/itera/laporkampus/db/Draf.sq), [FormLaporanViewModel.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/ui/FormLaporanViewModel.kt)): memulihkan draf dari SQLite di `init`, menyimpan otomatis setiap perubahan input melalui `debounce(500)`, mempertahankan draf bila pengiriman saat offline gagal, dan menghapus draf hanya ketika kirim sukses atau `kosongkan()` dipanggil (`p7-bagian3-draf-kembali.png`).
+4. **Eksperimen Membalik Urutan `segarkan()`**: ketika `hapusSemua()` sempat dipindahkan ke sebelum `api.semua()` di luar transaksi lalu diuji saat `api.semua()` melempar kesalahan jaringan, data lokal telanjur terhapus sebelum respon server diterima dan `OfflineFirstJvmTest.urutSegarkanAmbilDuluMelindungiDataSaatGagal` langsung gagal dengan:
+   `java.lang.AssertionError: expected:<[AC mati]> but was:<[]>` — setelah itu urutan yang aman (`api.semua()` lebih dulu, baru `db.transaction { hapusSemua(); ... }`) dikembalikan.
+
+![P7 Bagian 1 Draf Hilang Sebelum DB](screenshots/p7-bagian1-draf-hilang.png)
+![P7 Bagian 3 Daftar Offline](screenshots/p7-bagian3-daftar-offline.png)
+![P7 Bagian 3 Draf Kembali Otomatis](screenshots/p7-bagian3-draf-kembali.png)
+
+### Bagian 4: Hands-on P7 & Persiapan Pertemuan 8
+
+- **Hands-on Pertemuan 7** ([P7 - Local Data Storage - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P7%20-%20Local%20Data%20Storage%20-%20Hands-on)): menyelesaikan Latihan 1–3, membungkus `repository.getAll()` dengan `remember` pada `Handson3OfflineNotes.kt`, mengubah driver Desktop JVM menjadi SQLite berbasis berkas (`build/catatan.db`) sehingga data bertahan lintas proses, serta menguji persistensi di emulator Android dalam mode pesawat.
+- **Catatan Checkpoint Kelompok & Masalah Pertemuan 8**: repository kelompok (`Pam-tema15-kelompok-belajar`) dikerjakan bersama per kelompok; menuju Pertemuan 8 tombol `Ambil foto bukti` akan dihubungkan ke fitur perangkat spesifik platform dengan izin yang sopan.
+
+
 
 
