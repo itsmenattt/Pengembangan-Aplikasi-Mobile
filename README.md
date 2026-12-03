@@ -468,7 +468,8 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 ![P9 Form Terisi Dari Pakai](screenshots/p9-bagian3-form-terisi.png)
 ![P9 Asisten Gagal Aman](screenshots/p9-bagian3-gagal.png)
 ![P9 Desktop Asisten](screenshots/p9-desktop-asisten.png)
-![P9 Beranda Kampus Bersih](screenshots/p9-beranda-bersih.png)
+![P9 Beranda Kampus Desktop](screenshots/p9-beranda-bersih.png)
+![P9 Beranda Kampus Android](screenshots/p9-android-beranda.png)
 
 3. **Hands-on Pertemuan 9** ([P9 - Integrasi AI API - Hands-on](https://github.com/itsmenattt/IF25-22017-Pengembangan-Aplikasi-Mobile/tree/main/02%20Hands-on/P9%20-%20Integrasi%20AI%20API%20-%20Hands-on)): menyelesaikan Latihan 1–3 (`RealAiRepository.ask()` dengan `CancellationException` rethrow & `HttpTimeout`, `buildPrompt()` dengan system instruction sebelum input, dan `Handson3ChatScreen` chat UI), serta verifikasi unit test `MockEngine` & prompt injection (`RealAiAndPromptTest`).
 
