@@ -246,3 +246,20 @@ Kode model ditempatkan di `shared/src/commonMain/kotlin/id/ac/itera/laporkampus/
 
 ![P5 Bagian 4 Peta Navigasi](screenshots/p5-bagian4-peta-navigasi.png)
 
+## Tugas Pertemuan 6
+
+### Bagian 1: HTTP, REST, dan Kode Status
+
+1. **Observasi Chrome DevTools tab Network di 3 situs**:
+   * `jsonplaceholder.typicode.com` (`GET` `/users` -> `200`, `application/json`)
+   * `www.itera.ac.id` (`GET` `/` -> `200 OK`, `text/html`)
+   * `kotlinlang.org` (`GET` `/` -> `200`, `text/html`)
+2. **Perbandingan `curl -i` ke `/users/1` dan `/users/999`**:
+   * `GET /users/1` -> `HTTP/2 200` dengan body JSON lengkap data pengguna `"Leanne Graham"` (`content-length: 509`).
+   * `GET /users/999` -> `HTTP/2 404` dengan body JSON kosong `{}` (`content-length: 2`). Server tetap sehat, permintaan kita yang keliru meminta data yang tidak ada (`4xx`).
+3. **Tabel REST entitas utama**:
+   * Proyek pribadi (`LaporKampus`, entitas `Laporan`): `GET /laporan` (ambil semua), `GET /laporan/{id}` (ambil satu), `POST /laporan` (kirim baru), `PUT /laporan/{id}` (perbarui), `DELETE /laporan/{id}` (hapus).
+4. **Cabang `3xx` pada `artiStatus(kode)`** ([StatusHttp.kt](shared/src/commonMain/kotlin/id/ac/itera/laporkampus/data/StatusHttp.kt), [StatusHttpTest.kt](shared/src/commonTest/kotlin/id/ac/itera/laporkampus/data/StatusHttpTest.kt)):
+   * Menambahkan `3 -> "dialihkan"` di `when (kode / 100)`. Hasil uji JVM mencetak `200: berhasil`, `201: berhasil`, `301: dialihkan` (*Moved Permanently* / alamat sumber daya dipindahkan permanen), `404: permintaan kita keliru`, `503: server bermasalah`, `999: lainnya`.
+
+
