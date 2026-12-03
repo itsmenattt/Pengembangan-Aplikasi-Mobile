@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -27,11 +26,11 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import id.ac.itera.laporkampus.data.DriverFactory
 import id.ac.itera.laporkampus.data.LaporanApi
-import id.ac.itera.laporkampus.data.Sumber
-import id.ac.itera.laporkampus.data.SumberLaporanJaringan
+import id.ac.itera.laporkampus.data.SumberLaporanOffline
 import id.ac.itera.laporkampus.data.buatClient
-import id.ac.itera.laporkampus.model.Laporan
+import id.ac.itera.laporkampus.db.LaporKampusDb
 import id.ac.itera.laporkampus.nav.RuteAsisten
 import id.ac.itera.laporkampus.nav.RuteBeranda
 import id.ac.itera.laporkampus.nav.RuteDetail
@@ -48,14 +47,14 @@ import id.ac.itera.laporkampus.ui.LayarAsisten
 import id.ac.itera.laporkampus.ui.LayarDetail
 import id.ac.itera.laporkampus.ui.SapaanPelapor
 
-/** Titik masuk utama LaporKampus dengan NavHost lima rute, menu bawah tiga tab, dan Sumber jaringan tunggal. */
+/** Titik masuk utama LaporKampus dengan NavHost lima rute, database SQLDelight, dan Sumber offline-first. */
 @Composable
-@Preview
-fun App() = MaterialTheme {
-    val sumber: Sumber<Laporan> = remember {
-        SumberLaporanJaringan(LaporanApi(buatClient()))
+fun App(driverFactory: DriverFactory) = MaterialTheme {
+    val db = remember { LaporKampusDb(driverFactory.createDriver()) }
+    val sumber = remember {
+        SumberLaporanOffline(db, LaporanApi(buatClient()))
     }
-    // sebelumnya: remember { SumberLaporanPalsu() }
+    // sebelumnya (P6): SumberLaporanJaringan(LaporanApi(buatClient()))
     val nav = rememberNavController()
     val backStackEntry by nav.currentBackStackEntryAsState()
     val tujuan = backStackEntry?.destination
@@ -105,7 +104,7 @@ fun App() = MaterialTheme {
                 )
             }
             composable<RuteForm> {
-                val vm = viewModel { FormLaporanViewModel(sumber) }
+                val vm = viewModel { FormLaporanViewModel(sumber, db.drafQueries) }
                 Column(
                     modifier = Modifier
                         .fillMaxSize()

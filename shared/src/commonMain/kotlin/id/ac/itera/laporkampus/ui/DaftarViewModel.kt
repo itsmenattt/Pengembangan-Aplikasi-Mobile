@@ -2,37 +2,44 @@ package id.ac.itera.laporkampus.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import id.ac.itera.laporkampus.data.Sumber
-import id.ac.itera.laporkampus.data.pesanUntuk
+import id.ac.itera.laporkampus.data.SumberLaporanOffline
 import id.ac.itera.laporkampus.model.Laporan
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** ViewModel yang memuat daftar laporan dari [sumber] dan mengelola [DaftarUiState]. */
+/** ViewModel daftar laporan offline-first: membaca daftar dari database dan menyegarkan lewat jaringan. */
 class DaftarViewModel(
-    private val sumber: Sumber<Laporan>,
-    private val scopeOverride: CoroutineScope? = null,
+    private val sumber: SumberLaporanOffline,
+    scopeOverride: CoroutineScope? = null,
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow<DaftarUiState>(DaftarUiState.Memuat)
-    val uiState = _uiState.asStateFlow()
+    private val scope = scopeOverride ?: viewModelScope
+
+    val laporan: StateFlow<List<Laporan>> = sumber.pantauSemua()
+        .stateIn(scope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _pesan = MutableStateFlow<String?>(null)
+    val pesan: StateFlow<String?> = _pesan.asStateFlow()
 
     init {
-        muat()
+        segarkan()
     }
 
-    /** Memuat daftar laporan dari [sumber]; selalu dimulai dengan Memuat dan berakhir di Berhasil atau Gagal. */
-    fun muat() {
-        (scopeOverride ?: viewModelScope).launch {
-            _uiState.value = DaftarUiState.Memuat
-            _uiState.value = try {
-                DaftarUiState.Berhasil(sumber.semua())
+    /** Meminta data terbaru ke server; bila gagal, daftar lokal terakhir tetap dipertahankan. */
+    fun segarkan() {
+        scope.launch {
+            _pesan.value = try {
+                sumber.segarkan()
+                null
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                DaftarUiState.Gagal(pesanUntuk(e))
+            } catch (_: Exception) {
+                "Offline. Menampilkan data terakhir."
             }
         }
     }
